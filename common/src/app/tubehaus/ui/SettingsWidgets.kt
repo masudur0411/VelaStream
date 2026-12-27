@@ -94,23 +94,16 @@ internal fun Toggle(title: String, sub: String, on: Boolean, enabled: Boolean = 
         .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Words(title, sub, Modifier.weight(1f).padding(end = 12.dp))
-        // a TV: an "off" switch has to read as a switch on dark and black themes (it nearly vanished);
-        // elsewhere the web's switch, teal when on, a white knob on a grey track when off
-        Switch(on, null, enabled = enabled, colors = if (tv) SwitchDefaults.colors(
+        // Mochi gel switch on phones & tablets; high-contrast Material switch on TV
+        if (tv) Switch(on, null, enabled = enabled, colors = SwitchDefaults.colors(
             uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
             uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
             uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-        ) else SwitchDefaults.colors(
-            checkedThumbColor = Color.White, checkedTrackColor = accent, checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = Color.White, uncheckedTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
-            uncheckedBorderColor = Color.Transparent,
-        ), thumbContent = if (tv) null else ({
-            // a tick in the knob when on: on or off reads at a glance, not only by colour
-            androidx.compose.animation.AnimatedVisibility(on, enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(0.5f, 500f)),
-                exit = androidx.compose.animation.scaleOut()) {
-                Icon(Sym.Check.outline, null, Modifier.size(14.dp), tint = accent)
-            }
-        }))
+        )) else ui.feice.mochi.basic.MochiSwitch(
+            checked = on,
+            onCheckedChange = null,
+            enabled = enabled,
+        )
     }
 }
 

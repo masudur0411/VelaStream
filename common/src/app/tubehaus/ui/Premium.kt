@@ -407,7 +407,7 @@ fun SmartDownloadsCard(app: AppState, modifier: Modifier = Modifier) {
                 Text(tr("Keeps Watch later and new videos from your subscriptions ready to watch without internet."),
                     style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             }
-            Switch(s.smartDownloads, { on ->
+            ui.feice.mochi.basic.MochiSwitch(checked = s.smartDownloads, onCheckedChange = { on ->
                 if (on) {
                     app.store.settings.update { it.copy(smartDownloads = true) }
                     app.launchSmart()
@@ -479,7 +479,7 @@ fun SmartDownloadsCard(app: AppState, modifier: Modifier = Modifier) {
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Only while charging"), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Switch(s.smartCharging, { on -> app.store.settings.update { it.copy(smartCharging = on) } })
+                ui.feice.mochi.basic.MochiSwitch(checked = s.smartCharging, onCheckedChange = { on -> app.store.settings.update { it.copy(smartCharging = on) } })
             }
             val ready = s.smartIds.count { app.offline.has(it) }
             val coming = s.smartIds.count { app.offline.downloading(it) }
@@ -578,7 +578,7 @@ private fun Perk(icon: ImageVector, title: String, sub: String, on: Boolean? = n
             Text(sub, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
         }
         when {
-            on != null && set != null -> Switch(on, set)
+            on != null && set != null -> ui.feice.mochi.basic.MochiSwitch(checked = on, onCheckedChange = set)
             go != null -> Icon(Sym.ChevronRight.outline, null, tint = c.onSurfaceVariant)
             else -> Icon(Sym.Check.outline, null, tint = Teal)
         }

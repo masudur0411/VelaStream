@@ -117,6 +117,10 @@ import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
+import ui.feice.mochi.theme.ColorSchemeMode
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.ThemeController
+import ui.feice.mochi.theme.mochiGlassMaterials
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.disk.DiskCache
@@ -149,6 +153,18 @@ fun App(app: AppState) {
             .build()
     }
     key(lang, settings.tvMode) {
+        val mochiController = remember(settings.dark, settings.nightTheme) {
+            ThemeController(
+                colorSchemeMode = when (settings.dark) {
+                    2 -> ColorSchemeMode.Dark
+                    1 -> ColorSchemeMode.Light
+                    else -> ColorSchemeMode.System
+                },
+                keyColor = Color(0xFF6366F1),
+                pureBlackDark = settings.nightTheme == 1,
+            )
+        }
+        MochiTheme(controller = mochiController, materials = mochiGlassMaterials()) {
         TubeTheme(settings.dark, app.platform::wallpaperColors, app.platform.font, look = if (app.platform.tv) 0 else when (settings.look) { 0 -> 0; 4 -> 4; else -> 3 }, night = settings.nightTheme, corners = settings.corners) {
             val bg = MaterialTheme.colorScheme.background
             LaunchedEffect(bg) { app.platform.titleBar(bg) }
@@ -259,6 +275,7 @@ fun App(app: AppState) {
                     if (app.playback.soundOpen) SoundDialog(app) { app.playback.soundOpen = false }
                 }
             }
+        }
         }
     }
 }
@@ -842,8 +859,22 @@ private fun androidx.compose.foundation.layout.RowScope.BarTab(t: Tab, sel: Bool
 /** A quieter item at the bottom of the side menu (Resume, Settings): a smaller icon and label */
 @Composable
 private fun SmallRailItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    val mochiGlow = rememberMochiGlowState()
+    val shape = Round(14.dp)
     Column(
-        Modifier.width(72.dp).clip(Round(12.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
+        Modifier.width(72.dp)
+            .mochiPressDeform(scale = 0.90f)
+            .mochiPressGlow(mochiGlow, shape)
+            .clip(shape)
+            .let { m ->
+                if (selected) m.background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color(0xFF6366F1).copy(alpha = 0.24f), Color(0xFF22D3EE).copy(alpha = 0.20f)),
+                    ),
+                ).border(0.8.dp, Color.White.copy(alpha = 0.22f), shape) else m
+            }
+            .clickable(onClick = onClick)
+            .padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.size(20.dp), tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
