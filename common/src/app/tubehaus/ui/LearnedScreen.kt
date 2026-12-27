@@ -73,7 +73,7 @@ fun LearnedScreen(app: AppState) {
                         TextButton(onClick = { menu = true }) {
                             androidx.compose.material3.Icon(Sym.MoreVert.fill, tr("More"), Modifier.size(18.dp))
                         }
-                        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                        GlassDropdownMenu(menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text(tr("Export")) }, onClick = {
                                 menu = false
                                 val (file, bytes) = Profiles.export(app.store, n)

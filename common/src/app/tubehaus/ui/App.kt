@@ -475,35 +475,10 @@ internal fun Shell(app: AppState) {
             val h = slidingBarHeight(p.height, topScroll.state.heightOffset)
             layout(p.width, h) { p.place(0, h - p.height) }
         }) { TopBar(app, if (deskBar) deskMenu else if (railCollapsed) unfold else null, page = cur, depth = depth, tabs = !railShown) } },
-        bottomBar = {
-            Column {
-                // the mini player rises from the bottom edge and sinks back into it (phones, tablets, TVs;
-                // the desktop has a floating one with the picture, below)
-                AnimatedVisibility(
-                    app.playback.video != null && cur !is Screen.Watch && cur !is Screen.Shorts && cur !is Screen.NowPlaying && !floating && !sheet,
-                    enter = slideInVertically(tween(Motion.MEDIUM, easing = Motion.emphasizedIn)) { it } + fadeIn(tween(Motion.SHORT)),
-                    exit = slideOutVertically(tween(Motion.SHORT, easing = Motion.emphasizedOut)) { it } + fadeOut(tween(Motion.SHORT)),
-                ) { MiniPlayer(app) }
-                // the sheet's mini player sits here, over this room
-                if (sheet && cur !is Screen.Shorts) Spacer(Modifier.height(66.dp))
-                val barOn = (compact || mid) && cur !is Screen.Watch && cur !is Screen.NowPlaying
-                Box(Modifier.onSizeChanged { barPx = it.height }) {
-                    if (barOn) androidx.compose.animation.AnimatedVisibility(navShown || !autoHide, enter = expandVertically(), exit = shrinkVertically()) {
-                        PhoneBar(app, root, glassBackdrop)
-                    }
-                }
-                // no tab bar under it (scrolled away, or a tablet's side menu): the mini player and the page stop above
-                // Android's three buttons instead of under them (a swipe bar is thin, the buttons aren't). The video
-                // and Now playing pages keep clear of them by themselves
-                if (!(barOn && (navShown || !autoHide)) && cur !is Screen.Watch && cur !is Screen.NowPlaying)
-                    Spacer(Modifier.windowInsetsBottomHeight(androidx.compose.foundation.layout.WindowInsets.navigationBars))
-            }
-        },
         snackbarHost = { ToastHost(app.snackbar) },
     ) { pad ->
-        // the bars' room counts as already given: a bottom search box with imePadding rises by the keyboard's height
-        // minus the tab bar under it, not by the whole keyboard on top of the tab bar (an empty gap above the keyboard)
-        Row(Modifier.fillMaxSize().mochiBackdropSource(glassBackdrop).padding(pad).consumeWindowInsets(pad).let { if (autoHide && cur !is Screen.Shorts) it.nestedScroll(navScroll).nestedScroll(topScroll.nestedScrollConnection) else it }) {
+        // Content extends behind the floating Liquid Glass tab bar so thumbnails blur & refract underneath it.
+        Row(Modifier.fillMaxSize().mochiBackdropSource(glassBackdrop).padding(top = pad.calculateTopPadding()).let { if (autoHide && cur !is Screen.Shorts) it.nestedScroll(navScroll).nestedScroll(topScroll.nestedScrollConnection) else it }) {
             // tablets: the side rail steps aside while watching, so the video gets the room
             if (guideShown) DeskGuide(app, cur, root, tabs(app, phone = false))
             else if (railShown) AnimatedVisibility(navShown || !autoHide, enter = expandHorizontally(), exit = shrinkHorizontally()) {
@@ -631,6 +606,23 @@ internal fun Shell(app: AppState) {
               }
             }
         }
+    }
+    // Floating Liquid Glass bottom bar & mini player overlay directly above the scrolling backdrop source.
+    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        AnimatedVisibility(
+            app.playback.video != null && cur !is Screen.Watch && cur !is Screen.Shorts && cur !is Screen.NowPlaying && !floating && !sheet,
+            enter = slideInVertically(tween(Motion.MEDIUM, easing = Motion.emphasizedIn)) { it } + fadeIn(tween(Motion.SHORT)),
+            exit = slideOutVertically(tween(Motion.SHORT, easing = Motion.emphasizedOut)) { it } + fadeOut(tween(Motion.SHORT)),
+        ) { MiniPlayer(app) }
+        if (sheet && cur !is Screen.Shorts) Spacer(Modifier.height(66.dp))
+        val barOn = (compact || mid) && cur !is Screen.Watch && cur !is Screen.NowPlaying
+        Box(Modifier.onSizeChanged { barPx = it.height }) {
+            if (barOn) androidx.compose.animation.AnimatedVisibility(navShown || !autoHide, enter = expandVertically(), exit = shrinkVertically()) {
+                PhoneBar(app, root, glassBackdrop)
+            }
+        }
+        if (!(barOn && (navShown || !autoHide)) && cur !is Screen.Watch && cur !is Screen.NowPlaying)
+            Spacer(Modifier.windowInsetsBottomHeight(androidx.compose.foundation.layout.WindowInsets.navigationBars))
     }
     if (sheet && cur !is Screen.Shorts) WatchSheet(app, expanded = now is Screen.Watch, barPx = barPx)
     if (shortsOver) Box(Modifier.fillMaxSize().padding(bottom = with(dens) { barPx.toDp() })

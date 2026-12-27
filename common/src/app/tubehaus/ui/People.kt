@@ -181,7 +181,7 @@ fun PersonButton(app: AppState) {
                 LetterFace(personLabel(app, me), Modifier.fillMaxSize(), c.primary, c.onPrimary)
             }
         }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
+        GlassDropdownMenu(open, onDismissRequest = { open = false }) {
             for (e in names) {
                 val id = Store.personId(e)
                 DropdownMenuItem(

@@ -145,7 +145,7 @@ private fun Choice(label: String, now: String, options: List<String>, pick: (Int
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Box {
             TextButton(onClick = { open = true }) { Text(now, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            DropdownMenu(open, onDismissRequest = { open = false }) {
+            GlassDropdownMenu(open, onDismissRequest = { open = false }) {
                 options.forEachIndexed { i, o -> DropdownMenuItem(text = { Text(o) }, onClick = { open = false; pick(i) }) }
             }
         }

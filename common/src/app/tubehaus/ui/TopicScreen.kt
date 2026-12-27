@@ -116,7 +116,7 @@ fun TopTabs(app: AppState, rail: Boolean = false) {
         screens.forEachIndexed { i, (s, label) -> TopTab(i == open, label) { app.go(s) } }
         if (discover) Box {
             TopTab(false, tr("More")) { more = true }
-            DropdownMenu(more, onDismissRequest = { more = false }) {
+            GlassDropdownMenu(more, onDismissRequest = { more = false }) {
                 for (k in TOPICS.keys) if (k !in TOP_TOPICS) DropdownMenuItem(
                     text = { Text(tr(k)) },
                     onClick = { more = false; app.go(Screen.Topic(k)) },

@@ -798,7 +798,7 @@ fun LocalListScreen(app: AppState, key: String) {
         ) {
             if (all.size > 1) Box {
                 PillButton(tr(LIST_SORTS[sort]), height = 36.dp) { sortMenu = true }
-                androidx.compose.material3.DropdownMenu(sortMenu, { sortMenu = false }) {
+                GlassDropdownMenu(sortMenu, { sortMenu = false }) {
                     LIST_SORTS.forEachIndexed { i, name ->
                         androidx.compose.material3.DropdownMenuItem(
                             text = { Text(tr(name)) },
@@ -811,7 +811,7 @@ fun LocalListScreen(app: AppState, key: String) {
             // as many as fit in the time there is, each from where it was left (no other YouTube app does this)
             if (all.any { it.lengthSec > 0 }) Box {
                 PillButton(tr("Fit my time"), height = 36.dp) { fitMenu = true }
-                androidx.compose.material3.DropdownMenu(fitMenu, { fitMenu = false }) {
+                GlassDropdownMenu(fitMenu, { fitMenu = false }) {
                     for (m in listOf(10, 20, 30, 45, 60, 90)) androidx.compose.material3.DropdownMenuItem(
                         text = { Text(tr("{n} minutes").replace("{n}", "$m")) },
                         onClick = {
@@ -833,7 +833,7 @@ fun LocalListScreen(app: AppState, key: String) {
             }
             if (all.isNotEmpty()) Box {
                 PillButton(tr("More"), height = 36.dp) { menu = true }
-                androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                GlassDropdownMenu(menu, { menu = false }) {
                     androidx.compose.material3.DropdownMenuItem(text = { Text(tr("Add all to queue")) }, onClick = {
                         menu = false
                         val pb = app.playback

@@ -491,7 +491,7 @@ private fun NowTop(app: AppState, s: Song, drag: Modifier) {
         }
         Box {
             IconButton(onClick = { more = true }) { Icon(Sym.MoreVert.fill, tr("More")) }
-            DropdownMenu(more, { more = false }) {
+            GlassDropdownMenu(more, { more = false }) {
                 if (!pb.withVideo) DropdownMenuItem(text = { Text(tr("Watch video")) }, leadingIcon = { Icon(Sym.MusicVideo.outline, null) },
                     onClick = { more = false; pb.showVideo() })
                 else DropdownMenuItem(text = { Text(tr("Open the video")) }, leadingIcon = { Icon(Sym.Fullscreen.outline, null) },

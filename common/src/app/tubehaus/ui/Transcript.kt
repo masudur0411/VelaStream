@@ -81,7 +81,7 @@ fun TranscriptPanel(app: AppState, onClose: (() -> Unit)?) {
                     Text(cap.name + (to?.let { t -> " → " + (LANGS.firstOrNull { it.first == t }?.second ?: t) } ?: "") + if (all.size > 1) " ▾" else "",
                         Modifier.then(if (all.size > 1) Modifier.tvClickable(Round(6.dp)) { langs = true } else Modifier),
                         style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1)
-                    DropdownMenu(langs, onDismissRequest = { langs = false }) {
+                    GlassDropdownMenu(langs, onDismissRequest = { langs = false }) {
                         for (x in all) DropdownMenuItem(text = { Text(x.name) }, onClick = { langs = false; picked = x })
                     }
                 }
@@ -91,7 +91,7 @@ fun TranscriptPanel(app: AppState, onClose: (() -> Unit)?) {
             val got = lines
             if (got != null && got.isNotEmpty() && cap != null) Box {
                 IconButton(onClick = { saving = true }) { Icon(Sym.Download.outline, tr("Download transcript")) }
-                DropdownMenu(saving, onDismissRequest = { saving = false }) {
+                GlassDropdownMenu(saving, onDismissRequest = { saving = false }) {
                     for ((fmt, label) in listOf("txt" to tr("Text (.txt)"), "tt" to tr("Text with timestamps (.txt)"), "srt" to "SubRip (.srt)", "vtt" to "WebVTT (.vtt)")) {
                         DropdownMenuItem(text = { Text(label) }, onClick = {
                             saving = false

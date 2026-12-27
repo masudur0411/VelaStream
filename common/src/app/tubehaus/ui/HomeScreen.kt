@@ -253,7 +253,7 @@ fun ProfilePicker(app: AppState, changed: () -> Unit) {
     var naming by remember { mutableStateOf(false) }
     Box {
         Chip(false, onClick = { open = true }, label = if (names.size > 1) profileLabel(s.profile) else "", icon = Sym.Psychology.outline)
-        DropdownMenu(open, onDismissRequest = { open = false }) {
+        GlassDropdownMenu(open, onDismissRequest = { open = false }) {
             for (n in names) DropdownMenuItem(
                 text = { Text(profileLabel(n)) },
                 leadingIcon = { if (n == s.profile) androidx.compose.material3.Icon(Sym.Check.outline, null) },
@@ -280,7 +280,7 @@ fun RegionPicker(app: AppState, changed: () -> Unit) {
     Box {
         // a short chip: the globe and the two letters (the full name is in the menu)
         Chip(false, onClick = { open = true }, label = now, icon = Sym.Public.outline)
-        DropdownMenu(open, onDismissRequest = { open = false }) {
+        GlassDropdownMenu(open, onDismissRequest = { open = false }) {
             val common = listOf("US", "GB", "CA", "AU", "IN", "DE", "FR", "ES", "IT", "NL", "TR", "BR", "MX", "JP", "KR", "ID")
             DropdownMenuItem(text = { Text(tr("This device") + " (" + app.platform.deviceRegion().uppercase() + ")") }, onClick = {
                 open = false; app.store.settings.update { it.copy(region = "") }; changed()

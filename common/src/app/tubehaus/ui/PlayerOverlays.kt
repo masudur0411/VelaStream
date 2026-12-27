@@ -190,7 +190,7 @@ internal fun PlayerRightClickMenu(app: AppState, at: Offset?, close: () -> Unit,
     }
     Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(last.x.toInt(), last.y.toInt()) }.size(1.dp)) {
         // at the pointer (placed left to right with the video); its rows in the app's direction (#390)
-        AppDirection { DropdownMenu(at != null, onDismissRequest = close, offset = androidx.compose.ui.unit.DpOffset.Zero) {
+        AppDirection { GlassDropdownMenu(at != null, onDismissRequest = close, offset = androidx.compose.ui.unit.DpOffset.Zero) {
             @Composable
             fun row(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, check: Boolean? = null, key: String = "", go: () -> Unit) =
                 androidx.compose.material3.DropdownMenuItem(

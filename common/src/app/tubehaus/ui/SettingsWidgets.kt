@@ -111,7 +111,7 @@ internal fun Toggle(title: String, sub: String, on: Boolean, enabled: Boolean = 
 internal fun Choice(title: String, value: String, options: List<Pair<String, String>>, pick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val menu: @Composable () -> Unit = {
-        DropdownMenu(open, { open = false }) {
+        GlassDropdownMenu(open, { open = false }) {
             for ((k, label) in options) DropdownMenuItem(text = { Text(label) }, onClick = { open = false; pick(k) })
         }
     }

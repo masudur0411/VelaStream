@@ -1070,7 +1070,7 @@ private fun MouseOverlay(
                 right += BarItem("settings") { Box {
                     Bar(Sym.Settings.fill, tr("Settings")) { setSettings(!settings) }
                     // the menu in the app's direction, the bar it hangs from left to right (#390)
-                    AppDirection { DropdownMenu(settings, { setSettings(false) }) {
+                    AppDirection { GlassDropdownMenu(settings, { setSettings(false) }) {
                         Column(Modifier.width(260.dp)) { SettingsPages(app) { setSettings(false) } }
                     } }
                 } }
@@ -1112,7 +1112,7 @@ internal fun OverflowRow(items: List<BarItem>, modifier: Modifier) {
             more = subcompose("more") {
                 Box {
                     Bar(Sym.MoreVert.fill, tr("More")) { open = !open }
-                    DropdownMenu(open, { open = false }, containerColor = Color(0xF0202020)) {
+                    GlassDropdownMenu(open, { open = false }, containerColor = Color(0xF0202020)) {
                         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { hidden.forEach { androidx.compose.runtime.key(it.key) { it.content() } } }
                     }
                 }

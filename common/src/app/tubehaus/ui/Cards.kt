@@ -216,7 +216,7 @@ fun SubscribeButton(cid: String, name: String, thumb: String, app: AppState) {
             Text(tr(if (subbed) "Subscribed" else "Subscribe"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             if (withBell) Icon(Sym.KeyboardArrowDown.outline, null, Modifier.padding(start = 2.dp).size(18.dp))
         }
-        androidx.compose.material3.DropdownMenu(menu, onDismissRequest = { menu = false }) {
+        GlassDropdownMenu(menu, onDismissRequest = { menu = false }) {
             androidx.compose.material3.DropdownMenuItem(
                 text = { Text(tr("All notifications")) },
                 leadingIcon = { Icon(Sym.Notifications.fill, null) },

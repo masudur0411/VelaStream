@@ -214,6 +214,41 @@ fun Chip(selected: Boolean, onClick: () -> Unit, label: String, icon: androidx.c
     }
 }
 
+/**
+ * VelaStream Liquid Glass popover menu used across People, video options, Home, Library, Player, and Settings.
+ */
+@Composable
+fun GlassDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    offset: androidx.compose.ui.unit.DpOffset = androidx.compose.ui.unit.DpOffset(0.dp, 4.dp),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    androidx.compose.material3.DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        offset = offset,
+        shape = Round(20.dp),
+        containerColor = containerColor,
+        shadowElevation = 16.dp,
+        tonalElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 0.9.dp,
+            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.42f),
+                    Color(0xFF22D3EE).copy(alpha = 0.18f),
+                    Color(0xFF6366F1).copy(alpha = 0.14f),
+                ),
+            ),
+        ),
+        content = content,
+    )
+}
+
 /** on a TV the remote skips this (a button inside a card, reached by holding OK instead) */
 @Composable
 fun Modifier.notOnTv(): Modifier = if (LocalPlatform.current.tv) focusProperties { canFocus = false } else this

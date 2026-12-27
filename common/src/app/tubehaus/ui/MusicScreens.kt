@@ -95,7 +95,7 @@ fun SongRow(app: AppState, s: Song, number: Int? = null, playing: Boolean = fals
         if (listing) PlaylistPicker(s.video(), app, music = true) { listing = false }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Sym.MoreVert.fill, tr("More")) }
-            DropdownMenu(menu, { menu = false }) {
+            GlassDropdownMenu(menu, { menu = false }) {
                 val pb = app.playback
                 DropdownMenuItem(text = { Text(tr("Add to playlist")) }, leadingIcon = { Icon(Sym.LibraryAdd.outline, null) }, onClick = { menu = false; listing = true })
                 DropdownMenuItem(text = { Text(tr("Play next")) }, leadingIcon = { Icon(Sym.QueueMusic.outline, null) }, onClick = { menu = false; pb.playNext(s); app.toast(tr("Plays next")) })

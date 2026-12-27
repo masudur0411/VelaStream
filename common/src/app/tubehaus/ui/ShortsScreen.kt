@@ -435,7 +435,7 @@ private fun ShortPage(app: AppState, v: Video, s: Stream?, active: Boolean) {
                 IconButton(onClick = { app.go(Screen.Search()) }) { Icon(Sym.Search.outline, tr("Search"), tint = Color.White, modifier = Modifier.size(26.dp)) }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Sym.MoreVert.fill, tr("More"), tint = Color.White, modifier = Modifier.size(26.dp)) }
-                    DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                    GlassDropdownMenu(menu, onDismissRequest = { menu = false }) {
                         val inWl = app.store.inList("wl", v.id)
                         DropdownMenuItem(text = { Text(tr(if (inWl) "Remove from Watch later" else "Save to Watch later")) }, onClick = { menu = false; app.store.setInList("wl", full, !inWl) })
                         if (!app.offline.has(v.id) && app.platform.canDownload) DropdownMenuItem(text = { Text(tr("Download")) }, onClick = { menu = false; app.offline.asking = full })
