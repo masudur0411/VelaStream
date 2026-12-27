@@ -48,23 +48,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The TubeHaus mark (web/y/icon.svg): a teal house with an arched door and a play triangle in it */
+/** The VelaStream mark: a sleek geometric play prism in electric indigo to luminous cyan */
 @Composable
 fun HouseMark(modifier: Modifier = Modifier) {
-    val house = remember { PathParser().parsePathString("M72 244 256 82l184 162h-42v184H114V244z").toPath() }
-    val door = remember { PathParser().parsePathString("M204 428V312a52 52 0 0 1 104 0v116z").toPath() }
-    val play = remember { PathParser().parsePathString("m226 286 58 26-58 26z").toPath() }
+    val outer = remember {
+        PathParser().parsePathString(
+            "M18 14 C10 10 4 14 4 23 L4 77 C4 86 10 90 18 86 L86 56 C94 52 94 48 86 44 Z"
+        ).toPath()
+    }
+    val inner = remember {
+        PathParser().parsePathString(
+            "M28 34 L62 50 L28 66 Z"
+        ).toPath()
+    }
     Canvas(modifier) {
-        // the house spans x 72..440, y 82..428 of the 512 grid
-        val s = minOf(size.width / 368f, size.height / 346f)
+        val s = minOf(size.width / 100f, size.height / 100f)
         withTransform({
-            translate((size.width - 368f * s) / 2f, (size.height - 346f * s) / 2f)
+            translate((size.width - 100f * s) / 2f, (size.height - 100f * s) / 2f)
             scale(s, s, pivot = Offset.Zero)
-            translate(-72f, -82f)
         }) {
-            drawPath(house, Color(0xFF2DD4BF))
-            drawPath(door, Color(0xFF14283F))
-            drawPath(play, Color.White)
+            drawPath(
+                outer,
+                Brush.linearGradient(
+                    colors = listOf(Color(0xFF6366F1), Color(0xFF3B82F6), Color(0xFF22D3EE)),
+                    start = Offset(0f, 0f),
+                    end = Offset(100f, 100f),
+                ),
+            )
+            drawPath(inner, Color(0xFF0A0D14).copy(alpha = 0.72f))
         }
     }
 }
@@ -73,15 +84,14 @@ fun HouseMark(modifier: Modifier = Modifier) {
 private var introDone = false
 
 /**
- * The opening, like a film studio's: the house drops in big in the middle with a glow behind it, then
- * moves aside as the name slides out from behind it letter by letter, holds a beat, and the whole mark
- * rushes toward you and fades into the page (already loading underneath). About a second and a half.
+ * VelaStream opening splash animation: the indigo-cyan play prism drops in with a soft radial glow,
+ * slides aside as "VelaStream" glides out letter by letter, holds a beat, and smoothly transitions into the app.
  */
 @Composable
 internal fun OpeningIntro(app: AppState) {
     // Settings → Display → Opening animation, off: the page at once (it is ready under the animation anyway)
     if (introDone || app.store.settings.value.noIntro) return
-    val word = "TubeHaus"
+    val word = "VelaStream"
     val mark = remember { Animatable(0f) }
     val slide = remember { Animatable(0f) }
     val letters = remember { List(word.length) { Animatable(0f) } }
@@ -110,26 +120,26 @@ internal fun OpeningIntro(app: AppState) {
     }
     if (gone) return
     val c = MaterialTheme.colorScheme
-    val accent = Color(0xFF2FD3B8)
+    val accent = Color(0xFF6366F1)
     Box(
-        Modifier.fillMaxSize().graphicsLayer { alpha = (1f - zoom.value * 1.25f).coerceIn(0f, 1f) }.background(c.background)
+        Modifier.fillMaxSize().graphicsLayer { alpha = (1f - zoom.value * 1.25f).coerceIn(0f, 1f) }.background(Color(0xFF0A0D14))
             // nothing under it takes a tap while it shows
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
         contentAlignment = Alignment.Center,
     ) {
         // the soft light behind the mark, swelling as it lands
-        Box(Modifier.size(320.dp).graphicsLayer { val k = 0.5f + 0.7f * glow.value + 2.5f * zoom.value; scaleX = k; scaleY = k; alpha = glow.value * 0.55f }
-            .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.35f), Color.Transparent))))
+        Box(Modifier.size(340.dp).graphicsLayer { val k = 0.5f + 0.7f * glow.value + 2.5f * zoom.value; scaleX = k; scaleY = k; alpha = glow.value * 0.6f }
+            .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.42f), Color(0xFF22D3EE).copy(alpha = 0.16f), Color.Transparent))))
         Row(
             Modifier.graphicsLayer {
-                // centred on the house alone at first, on the whole name once it is out; then the rush forward
+                // centred on the prism alone at first, on the whole name once it is out; then the rush forward
                 translationX = (1f - slide.value) * wordW / 2
                 val k = 1f + 5f * zoom.value * zoom.value
                 scaleX = k; scaleY = k
             },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HouseMark(Modifier.zIndex(1f).size(width = 64.dp, height = 54.dp).graphicsLayer {
+            HouseMark(Modifier.zIndex(1f).size(width = 62.dp, height = 62.dp).graphicsLayer {
                 val k = 2.2f - 1.2f * mark.value; scaleX = k; scaleY = k; alpha = mark.value.coerceIn(0f, 1f)
             })
             Row(Modifier.padding(start = 12.dp).onSizeChanged { wordW = it.width.toFloat() }) {
@@ -137,9 +147,9 @@ internal fun OpeningIntro(app: AppState) {
                     val a = letters[i]
                     Text(ch.toString(), Modifier.graphicsLayer {
                         alpha = a.value.coerceIn(0f, 1f)
-                        // each letter slides out from the house's side
+                        // each letter slides out from the prism's side
                         translationX = -(i + 1) * 18.dp.toPx() * (1f - a.value)
-                    }, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, letterSpacing = (-1.4).sp, color = c.onBackground)
+                    }, fontWeight = FontWeight.ExtraBold, fontSize = 38.sp, letterSpacing = (-1.2).sp, color = Color(0xFFF3F6FF))
                 }
             }
         }
@@ -149,14 +159,9 @@ internal fun OpeningIntro(app: AppState) {
 @Composable
 fun Logo(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        // the computer: the house on its dark rounded square, as the app's icon in the taskbar and on the .exe
-        val p = LocalPlatform.current
-        if (!p.touch && !p.tv) Box(Modifier.size(28.dp).clip(Round(6.5.dp)).background(Color(0xFF14283F)), contentAlignment = Alignment.Center) {
-            HouseMark(Modifier.fillMaxSize().padding(4.dp))
-        }
-        else HouseMark(Modifier.size(width = 26.dp, height = 22.dp))
-        Spacer(Modifier.width(6.dp))
-        Text("TubeHaus", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.6).sp)
+        HouseMark(Modifier.size(width = 26.dp, height = 26.dp))
+        Spacer(Modifier.width(7.dp))
+        Text("VelaStream", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.5).sp)
     }
 }
 

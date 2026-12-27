@@ -38,7 +38,7 @@ android {
     sourceSets["test"].java.srcDirs("src/test/kotlin", "../common/test")
     sourceSets["main"].assets.srcDirs("../common/fonts", "../common/ejs", "../common/sabr")
     androidResources.ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!lite"
-    androidResources.noCompress += listOf("ttf", "wav")
+    androidResources.noCompress += listOf("wav")
 
     signingConfigs {
         val ks = providers.environmentVariable("VELASTREAM_KEYSTORE").orNull

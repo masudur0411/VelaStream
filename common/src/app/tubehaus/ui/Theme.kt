@@ -50,10 +50,10 @@ val accentSoft: Color
         else -> Color(0xFF4F46E5).copy(alpha = 0.12f)
     }
 
-/** Settings → Design: 0 classic, 3 TubeHaus 1.5, 4 YouTube (1 and 2 were the big cards and glass looks, now shown as 3) */
+/** Settings → Design: 0 classic, 3 VelaStream 1.5, 4 YouTube (1 and 2 were the big cards and glass looks, now shown as 3) */
 val LocalLook = androidx.compose.runtime.compositionLocalOf { 0 }
 
-// TubeHaus 1.5: YouTube's own greys, a near-black night (dark) or plain white (light), with YouTube's
+// VelaStream 1.5: YouTube's own greys, a near-black night (dark) or plain white (light), with YouTube's
 // blue for "you are here" (it was a blue-tinted night with periwinkle, which looked unlike YouTube)
 private val auroraDark by lazy { dark.copy(
     background = Color(0xFF0F0F0F), surface = Color(0xFF0F0F0F), surfaceContainerLowest = Color(0xFF0F0F0F),
@@ -73,7 +73,7 @@ private val auroraLight by lazy { light.copy(
 /** the YouTube look's red: the colour of YouTube's logo, its progress bar and Subscribe */
 private val YouTubeRed = Color(0xFFFF0033)
 
-// the YouTube look: YouTube's own greys (as TubeHaus 1.5), with its red where that one has blue
+// the YouTube look: YouTube's own greys (as VelaStream 1.5), with its red where that one has blue
 private val youtubeDark by lazy { auroraDark.copy(secondary = YouTubeRed, secondaryContainer = YouTubeRed.copy(alpha = 0.2f)) }
 private val youtubeLight by lazy { auroraLight.copy(secondary = YouTubeRed, secondaryContainer = YouTubeRed.copy(alpha = 0.12f)) }
 

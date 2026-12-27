@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
 /**
  * The video's bytes over Chrome's own network stack (Cronet: QUIC / HTTP/3, as YouTube's servers prefer), which starts
  * and seeks faster than OkHttp on most networks. Only YouTube's video servers go this way: everything that needs the
- * app's OkHttp (the TubeHaus server's login and certificates, captions cleaned on the way, the fast-start bytes kept in
+ * app's OkHttp (the VelaStream server's login and certificates, captions cleaned on the way, the fast-start bytes kept in
  * memory by [Onesie] and [Ahead]) stays on it. A network where QUIC stalls or fails gets OkHttp for a while.
  */
 @UnstableApi

@@ -113,6 +113,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ui.feice.mochi.effect.elastic.mochiPressDeform
+import ui.feice.mochi.effect.glow.mochiPressGlow
+import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
@@ -231,7 +234,6 @@ fun App(app: AppState) {
                         app.fillSubInfo()
                         app.sync.refreshSoon()
                         app.whatsNewAfterUpdate()
-                        app.inviteToDiscordSoon()
                         // at start, and every hour for a window left open (Android also asks each time
                         // the app comes back to the front: MainActivity.onStart)
                         while (true) { app.checkForUpdates(); kotlinx.coroutines.delay(3_600_000) }
@@ -248,12 +250,8 @@ fun App(app: AppState) {
                     if (app.chaptersOpen) ChaptersSheet(app) { app.chaptersOpen = false }
                     if (app.casting.picking) CastDialog(app)
                     app.whatsNew?.let { WhatsNewDialog(app, it) }
-                    // first thing on opening (after the first-run pages), then once a month
-                    var kofi by remember { mutableStateOf(kofiDue(settings)) }
-                    if (kofi && app.whatsNew == null && app.update == null) KofiDialog(app) { kofi = false }
                     app.reminder?.let { ReminderDialog(app, it) }
                     app.importAsk?.let { ImportAskDialog(it) }
-                    if (app.discord) DiscordDialog(app)
                     app.crash?.let { CrashDialog(app, it) }
                     if (!app.extra) SmartDownloads(app)
                     if (!app.extra) SleepWatch(app)
@@ -701,11 +699,24 @@ private fun PhoneBar(app: AppState, root: Screen?) {
         Box(
             if (yt) Modifier.fillMaxWidth().height(54.dp)
             else if (m3) Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 4.dp)
-            else Modifier.fillMaxWidth().height(if (apple) 58.dp else 62.dp)
-                .shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
-                .clip(shape).background(c.surfaceContainerHigh.copy(alpha = 0.97f))
-                .border(0.5.dp, c.outlineVariant.copy(alpha = 0.45f), shape)
-                .padding(horizontal = 4.dp),
+            else Modifier.fillMaxWidth().height(if (apple) 58.dp else 64.dp)
+                .shadow(18.dp, shape, ambientColor = Color(0xFF6366F1).copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.35f))
+                .clip(shape)
+                // Liquid Glass capsule: translucent frosted tint with specular top highlight sheen
+                .background(c.surfaceContainerHigh.copy(alpha = 0.72f))
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.Transparent),
+                    ),
+                )
+                .border(
+                    width = 1.dp,
+                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.45f), Color(0xFF22D3EE).copy(alpha = 0.16f), Color.White.copy(alpha = 0.12f)),
+                    ),
+                    shape = shape,
+                )
+                .padding(horizontal = 6.dp),
         ) {
             // opening up slides the pages in from the right over the tabs; the back button slides them out again
             androidx.compose.animation.AnimatedContent(
@@ -772,23 +783,43 @@ private fun androidx.compose.foundation.layout.RowScope.BarTab(t: Tab, sel: Bool
     val m3 = LocalM3Bar.current
     val yt = LocalYtBar.current
     val pillInk = if (m3) c.secondaryContainer else c.primaryContainer
+    val mochiGlow = rememberMochiGlowState()
+    val pillShape = Round(16.dp)
     Column(
         Modifier.weight(1f).fillMaxHeight()
+            .mochiPressDeform(scale = 0.90f)
+            .mochiPressGlow(mochiGlow, pillShape)
             .selectable(sel, interactionSource = touch, indication = null, role = Role.Tab, onClick = {
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onClick()
             }),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        // the open tab sits in a plain grey pill that grows in; pressing one shades it the same way
+        // Liquid Glass active pill: glowing indigo-to-cyan sheen growing in with a spring
         Box(
-            Modifier.size(width = if (m3) 64.dp else 56.dp, height = 32.dp.takeIf { m3 } ?: 30.dp).drawBehind {
-                // YouTube's: no pill for the open tab, only the filled icon and the press shade
+            Modifier.size(width = if (m3) 64.dp else 58.dp, height = 34.dp).drawBehind {
                 val a = if (yt) shade else maxOf(pill.coerceIn(0f, 1f), shade)
                 if (a > 0.005f) {
                     val p = pill.coerceIn(0f, 1.1f)
                     val w = size.width * (if (shade > pill) 1f else 0.7f + 0.3f * p)
-                    drawRoundRect((if (pill < 0.05f) ink else pillInk).copy(alpha = a.coerceAtMost(1f)), topLeft = Offset((size.width - w) / 2, 0f),
-                        size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+                    val tl = Offset((size.width - w) / 2, 0f)
+                    val sz = androidx.compose.ui.geometry.Size(w, size.height)
+                    val cr = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                    if (pill >= 0.05f && !yt) {
+                        drawRoundRect(
+                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(Color(0xFF6366F1).copy(alpha = 0.32f * a), Color(0xFF22D3EE).copy(alpha = 0.28f * a)),
+                                startX = tl.x, endX = tl.x + w,
+                            ),
+                            topLeft = tl, size = sz, cornerRadius = cr,
+                        )
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.28f * a),
+                            topLeft = tl, size = sz, cornerRadius = cr,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx()),
+                        )
+                    } else {
+                        drawRoundRect(ink.copy(alpha = a.coerceAtMost(1f) * 0.14f), topLeft = tl, size = sz, cornerRadius = cr)
+                    }
                 }
             },
             contentAlignment = Alignment.Center,
