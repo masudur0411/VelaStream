@@ -191,7 +191,7 @@ fun WatchScreen(app: AppState) {
                             // comments stopped early); a page that failed offers to try again instead of ending them
                             if (cp.next != null) item("cmore") {
                                 LaunchedEffect(cp.items.size, cp.next) { cp.loadMore() }
-                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
+                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 24.dp, color = accent) }
                             } else if (cp.failed != null) item("cretry") {
                                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                                     TextButton(onClick = { cp.retry() }) { Text(tr("Try again")) }
@@ -394,7 +394,7 @@ internal fun PlayerBox(
             }
             !showing -> {
                 if (v != null && !app.store.settings.value.hideThumbs) Img(v.thumbHigh, Modifier.fillMaxSize())
-                CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+                ui.feice.mochi.basic.MochiProgressRing(progress = null, modifier = Modifier.align(Alignment.Center), size = 40.dp, color = Color.White)
             }
             else -> VideoArea(app, Modifier.fillMaxSize(), sideGestures = sideGestures, controls = controls)
         }

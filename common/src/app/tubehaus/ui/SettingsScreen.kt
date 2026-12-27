@@ -79,7 +79,7 @@ val UNDER_PARTS = listOf(
     "description" to "Description",
 )
 
-const val VERSION = "0.0.4"
+const val VERSION = "0.0.5"
 
 /** Settings' categories, as cards on its first page: key, icon, title, what is inside */
 private class Cat(val key: String, val icon: Symbol, val title: String, val sub: String)
@@ -1024,9 +1024,6 @@ private fun SettingsRows(
             }
         }
         r.row("about", tr("Source code and updates") + " github") { SItem(tr("Source code and updates"), "github.com/masudur0411/VelaStream") { app.platform.openExternal("https://github.com/masudur0411/VelaStream/releases") } }
-        r.row("about", tr("Support on Ko-fi") + " donate support kofi") { SItem(tr("Support on Ko-fi"), tr("Supporters get new versions to try first and a monthly note on what's coming")) { app.platform.openExternal(KOFI_URL) } }
-        r.row("about", tr("Thank you, supporters") + " supporters credits thanks donors") { SItem(tr("Thank you, supporters"), tr("Everyone whose support keeps VelaStream going")) { app.platform.openExternal(SUPPORTERS_URL) } }
-        r.row("about", "Discord" + " community chat help") { SItem("Discord", tr("Help, bug reports, ideas and news")) { app.platform.openExternal(DISCORD) } }
         if (TvAccount.supported) r.row("about", "YouTube account") { SItem("YouTube account", if (TvAccount.signedIn) "Signed in" else "Not signed in") { dialog = "tvlogin" } }
         r.row("about", tr("Disclaimer")) { SItem(tr("Disclaimer"), tr("VelaStream is an independent, unofficial client, not affiliated with YouTube or Google. It doesn't host any videos and comes with no warranty. Downloaded videos are for your own viewing: sharing or re-uploading them is your own responsibility. Use it in line with your local laws and the terms of the services it connects to.")) { app.platform.openExternal("https://github.com/masudur0411/VelaStream#disclaimer") } }
         if (q.isNotEmpty() && r.count == 0) item { Empty(tr("No setting matches \"{q}\"").replace("{q}", q)) }

@@ -723,7 +723,7 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
         }
         if (touch) HoldHint(fast != null, Modifier.align(Alignment.TopCenter).padding(top = 48.dp))
         if (st.buffering && (!shown || !touch)) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center).size(48.dp), color = Color.White, strokeWidth = 3.dp)
+            ui.feice.mochi.basic.MochiProgressRing(progress = null, modifier = Modifier.align(Alignment.Center), size = 48.dp, strokeWidth = 3.dp, color = Color.White)
         }
         AnimatedVisibility(shown || st.ended || !st.playing && tv, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
             val now by player.state.collectAsState()
@@ -941,7 +941,7 @@ private fun PlayButton(st: PlayerState, onClick: () -> Unit) {
                 (androidx.compose.animation.scaleOut(sp, targetScale = 0.6f) + fadeOut(tween(90)))
         }, contentAlignment = Alignment.Center) { w ->
             when (w) {
-                0 -> CircularProgressIndicator(Modifier.size(40.dp), color = Color.White, strokeWidth = 3.dp)
+                0 -> ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 40.dp, strokeWidth = 3.dp, color = Color.White)
                 1 -> Icon(Sym.Replay.fill, tr("Replay"), tint = Color.White, modifier = Modifier.size(44.dp))
                 2 -> Icon(Sym.Pause.fill, tr("Pause"), tint = Color.White, modifier = Modifier.size(44.dp))
                 else -> Icon(Sym.PlayArrow.fill, tr("Play"), tint = Color.White, modifier = Modifier.size(48.dp))

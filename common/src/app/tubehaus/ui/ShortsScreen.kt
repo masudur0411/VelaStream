@@ -239,7 +239,7 @@ fun ShortsScreen(app: AppState) {
     Box(Modifier.fillMaxSize().background(Color.Black).wheelPages(pager, scope)) {
         when {
             list.isEmpty() && error != null -> Problem(error!!) { scope.launch { more() } }
-            list.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+            list.isEmpty() -> ui.feice.mochi.basic.MochiProgressRing(progress = null, modifier = Modifier.align(Alignment.Center), size = 36.dp, color = Color.White)
             // the one player view sits behind the list, moved along with its Short's page: inside the list's
             // items it crashed the app when a page was prefetched or reused (arraycopy -1 in LayoutNode.insertAt)
             else -> { Box(Modifier.fillMaxSize().graphicsLayer {
@@ -413,7 +413,7 @@ private fun ShortPage(app: AppState, v: Video, s: Stream?, active: Boolean) {
             var slow by remember { mutableStateOf(false) }
             LaunchedEffect(active && st.buffering) { slow = false; if (active && st.buffering) { kotlinx.coroutines.delay(500); slow = true } }
             AnimatedVisibility(active && st.buffering && slow, Modifier.align(Alignment.Center), enter = fadeIn(tween(Motion.MEDIUM)) + scaleIn(initialScale = 0.7f), exit = fadeOut(tween(Motion.SHORT))) {
-                CircularProgressIndicator(Modifier.size(40.dp), color = Color.White, strokeWidth = 3.dp)
+                ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 40.dp, strokeWidth = 3.dp, color = Color.White)
             }
             for ((n, at) in hearts.toList()) androidx.compose.runtime.key(n) { Heart(at, n) { hearts.removeAll { it.first == n } } }
             AnimatedVisibility(fast, Modifier.align(Alignment.TopCenter).padding(top = 56.dp), enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
@@ -499,7 +499,7 @@ private fun ShortPage(app: AppState, v: Video, s: Stream?, active: Boolean) {
         val token = d?.commentsToken
         Box(Modifier.fillMaxWidth().fillMaxHeight(0.7f)) {
             when {
-                d == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                d == null -> ui.feice.mochi.basic.MochiProgressRing(progress = null, modifier = Modifier.align(Alignment.Center), size = 32.dp, color = accent)
                 token == null -> Text(tr("No comments"), Modifier.align(Alignment.Center))
                 else -> CommentsPanel(app, token, d) { comments = false }
             }

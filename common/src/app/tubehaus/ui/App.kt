@@ -702,11 +702,10 @@ private fun PhoneBar(app: AppState, root: Screen?) {
     // hairline round it; the mini player above it has the same sides and colour, so the two read as one
     val apple = app.platform.name == "ios"
     val shape = Round(BAR_R)
-    // Material's own bar: flat, full width, on the bottom edge, the open tab in a coloured pill
+    // Always render VelaStream's floating Liquid Glass pill tab bar on phones & tablets
     val barSet = app.store.settings.state.collectAsState().value
-    val m3 = !apple && barSet.phoneBar == "m3"
-    // YouTube's own bar: flat on the page's colour, a hairline above, no pill (Settings → Tab bar, or the YouTube design)
-    val yt = barSet.phoneBar == "yt" || (barSet.phoneBar == "" && LocalLook.current == 4)
+    val m3 = false
+    val yt = false
     Column(if (yt) Modifier.fillMaxWidth().background(c.background).drawBehind {
             drawLine(c.outlineVariant.copy(alpha = 0.5f), Offset(0f, 0f), Offset(size.width, 0f), 1f)
         }.windowInsetsPadding(NavigationBarDefaults.windowInsets)

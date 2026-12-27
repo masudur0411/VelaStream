@@ -41,7 +41,7 @@ fun WhatsNewDialog(app: AppState, notes: List<Remote.Notes>) {
         onDismissRequest = { app.whatsNew = null },
         title = { Text(tr("What's new")) },
         text = {
-            if (notes.isEmpty()) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            if (notes.isEmpty()) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 32.dp, color = accent) }
             else LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 items(notes, key = { it.version }) { n ->
                     // focusable: a TV remote moves through the versions, and the list scrolls with it
