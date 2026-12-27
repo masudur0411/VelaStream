@@ -46,7 +46,7 @@ fun TvLoginDialog(app: AppState, onClose: () -> Unit) {
                 when {
                     signedIn -> Text("Signed in. Videos YouTube holds back with \"Sign in to confirm you're not a bot\" play through this account.")
                     err != null -> Text(err!!, color = MaterialTheme.colorScheme.error)
-                    code == null -> CircularProgressIndicator()
+                    code == null -> ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 36.dp, color = accent)
                     else -> {
                         Text("On your phone or computer, open")
                         Text(code!!.url.removePrefix("https://"), fontWeight = FontWeight.Bold)

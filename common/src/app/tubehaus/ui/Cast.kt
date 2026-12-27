@@ -247,7 +247,7 @@ fun CastButton(app: AppState, tint: Color = Color.White, iconSize: Int = 24, pok
     if (app.platform.tv || (app.platform.caster == null && !viaServer)) return
     val c = app.casting
     IconButton(onClick = { c.open(); poke() }) {
-        if (c.connecting != null) CircularProgressIndicator(Modifier.size(20.dp), color = tint, strokeWidth = 2.dp)
+        if (c.connecting != null) ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 20.dp, color = tint, strokeWidth = 2.dp)
         else Icon(if (c.link != null) Sym.Cast.fill else Sym.Cast.outline, tr("Cast"), tint = tint, modifier = Modifier.size(iconSize.dp))
     }
 }
@@ -293,7 +293,7 @@ fun CastDialog(app: AppState) {
                 ServerScreenRows(app) { c.connect(it) }
                 if (scanning) {
                     Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 18.dp, color = accent, strokeWidth = 2.dp)
                         Text(tr("Looking for TVs on this Wi-Fi..."), style = MaterialTheme.typography.bodyMedium)
                     }
                 } else if (caster == null && viaServer.isEmpty()) {

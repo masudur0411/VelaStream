@@ -237,7 +237,7 @@ internal fun MiniPlayer(app: AppState) {
                 .background(if (song != null) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.primaryContainer)
                 .tvClickable(CircleShape) { if (st.playing) app.player.pause() else app.player.play() }, contentAlignment = Alignment.Center) {
                 // a song still being asked for (#491): a spinner, so Play is seen to do something
-                if (song != null && app.playback.loading && !st.playing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                if (song != null && app.playback.loading && !st.playing) ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 20.dp, color = Color.White, strokeWidth = 2.dp)
                 else Icon(if (st.playing) Sym.Pause.fill else Sym.PlayArrow.fill, tr(if (st.playing) "Pause" else "Play"),
                     tint = if (song != null) Color.White else MaterialTheme.colorScheme.onPrimaryContainer)
             }

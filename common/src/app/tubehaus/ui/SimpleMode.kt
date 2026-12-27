@@ -118,7 +118,7 @@ internal fun simpleShown(items: List<Video>, noShorts: Boolean): List<Video> = i
 @Composable
 private fun SimpleList(app: AppState, videos: List<Video>, loading: Boolean, emptyIcon: ImageVector, empty: String) {
     when {
-        videos.isEmpty() && loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        videos.isEmpty() && loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 36.dp, color = accent) }
         videos.isEmpty() -> SimpleEmpty(emptyIcon, empty)
         else -> LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {

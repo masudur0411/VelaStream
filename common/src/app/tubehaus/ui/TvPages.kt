@@ -185,7 +185,7 @@ fun TvChannel(app: AppState, id: String, name: String) {
     val p = page
     if (p == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (failed) Text(tr("Couldn't load this channel."), fontSize = 18.sp) else CircularProgressIndicator()
+            if (failed) Text(tr("Couldn't load this channel."), fontSize = 18.sp) else ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 36.dp, color = accent)
         }
         return
     }
@@ -231,7 +231,7 @@ fun TvPlaylist(app: AppState, id: String, title: String, seed: String) {
     val p = page
     if (p == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (failed) Text(tr("Couldn't load this playlist."), fontSize = 18.sp) else CircularProgressIndicator()
+            if (failed) Text(tr("Couldn't load this playlist."), fontSize = 18.sp) else ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 36.dp, color = accent)
         }
         return
     }

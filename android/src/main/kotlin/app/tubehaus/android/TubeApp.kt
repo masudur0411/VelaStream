@@ -57,7 +57,7 @@ class TubeApp : Application() {
         val before = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             runCatching {
-                val dir = File(filesDir, "tubehaus").apply { mkdirs() }
+                val dir = File(filesDir, "velastream").apply { mkdirs() }
                 File(dir, "crash.txt").writeText(
                     "VelaStream ${app.tubehaus.ui.VERSION} · Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}\n" +
                         "thread ${t.name}\n" + e.stackTraceToString().take(12_000),
@@ -114,7 +114,7 @@ class AndroidPlatform(private val app: Application) : Platform {
             }
         }.getOrDefault(false)
     }
-    override val dataDir: Path = File(app.filesDir, "tubehaus").toOkioPath()
+    override val dataDir: Path = File(app.filesDir, "velastream").toOkioPath()
     override val cacheDir: Path = app.cacheDir.toOkioPath()
     /** the Downloads page's Change opens Android's folder picker (an SD card too) */
     override val canChooseDownloads: Boolean get() = !isTv
@@ -160,7 +160,7 @@ class AndroidPlatform(private val app: Application) : Platform {
     /** lets multicast packets in while looking for Cast devices (Android drops them otherwise) */
     private val multicastLock by lazy {
         (app.applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager)
-            .createMulticastLock("tubehaus-cast").apply { setReferenceCounted(false) }
+            .createMulticastLock("velastream-cast").apply { setReferenceCounted(false) }
     }
     override val caster: Caster by lazy {
         GoogleCast(
@@ -173,7 +173,7 @@ class AndroidPlatform(private val app: Application) : Platform {
     /** nearby devices: lets the other devices' hellos in, as for Cast */
     private val nearLock by lazy {
         (app.applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager)
-            .createMulticastLock("tubehaus-near").apply { setReferenceCounted(false) }
+            .createMulticastLock("velastream-near").apply { setReferenceCounted(false) }
     }
     override val nearby: app.tubehaus.ui.Nearby by lazy {
         NearLan { on -> runCatching { if (on) nearLock.acquire() else nearLock.release() } }
