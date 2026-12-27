@@ -96,7 +96,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.squareup.okhttp3:mockwebserver:$okHttpVersion")
     testImplementation("com.squareup.okhttp3:okhttp-tls:$okHttpVersion")
-    coreLibraryDesugaring("com.android.tools.desugar_jdk_libs:2.1.5")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     val composeBom = platform("androidx.compose:compose-bom:2026.02.00")
     implementation(composeBom)
