@@ -155,7 +155,21 @@ fun VideoMenu(v: Video, app: AppState, extra: List<Pair<String, () -> Unit>> = e
         IconButton(onClick = { open = true }, modifier = Modifier.size(32.dp).notOnTv()) {
             Icon(Sym.MoreVert.fill, tr("More"), modifier = Modifier.size(18.dp))
         }
-        if (!sheet) DropdownMenu(open, onDismissRequest = { open = false }) {
+        if (!sheet) DropdownMenu(
+            open,
+            onDismissRequest = { open = false },
+            shape = Round(18.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+            border = androidx.compose.foundation.BorderStroke(
+                width = 0.8.dp,
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f),
+                        androidx.compose.ui.graphics.Color(0xFF22D3EE).copy(alpha = 0.16f),
+                    ),
+                ),
+            ),
+        ) {
             if (open) {
                 val lib by app.store.lib.state.collectAsState()
                 val inWl = lib.wl.any { it.id == v.id }
