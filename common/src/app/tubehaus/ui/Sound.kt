@@ -122,8 +122,12 @@ fun SoundDialog(app: AppState, close: () -> Unit) {
                 SOUND_BANDS.forEachIndexed { i, hz ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium)
-                        androidx.compose.material3.Slider(
-                            value = gains[i], valueRange = -12f..12f, steps = 23, enabled = can,
+                        ui.feice.mochi.basic.MochiSlider(
+                            value = gains[i],
+                            valueRange = -12f..12f,
+                            steps = 23,
+                            origin = 0f,
+                            enabled = can,
                             onValueChange = { g -> set { st -> st.copy(eqOn = true, eqGains = eqGains(st).toMutableList().also { it[i] = kotlin.math.round(g) }) } },
                             modifier = Modifier.weight(1f).height(36.dp),
                         )
@@ -133,7 +137,13 @@ fun SoundDialog(app: AppState, close: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(tr("Stereo width") + " · " + (if (s.soundWidth == 0) tr("Mono") else "${s.soundWidth}%"), style = MaterialTheme.typography.titleSmall)
                 Text(tr("0 is mono, 100 as recorded, more is wider"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                androidx.compose.material3.Slider(s.soundWidth.toFloat(), { w -> set { it.copy(soundWidth = (kotlin.math.round(w / 10) * 10).toInt()) } }, valueRange = 0f..200f, steps = 19, enabled = can)
+                ui.feice.mochi.basic.MochiSlider(
+                    value = s.soundWidth.toFloat(),
+                    onValueChange = { w -> set { it.copy(soundWidth = (kotlin.math.round(w / 10) * 10).toInt()) } },
+                    valueRange = 0f..200f,
+                    steps = 19,
+                    enabled = can,
+                )
                 Text(tr("Balance") + " · " + when {
                     s.soundBalance == 0 -> tr("Center")
                     s.soundBalance < 0 -> tr("Left") + " " + -s.soundBalance
@@ -143,7 +153,14 @@ fun SoundDialog(app: AppState, close: () -> Unit) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
                 ) {
-                    androidx.compose.material3.Slider(s.soundBalance.toFloat(), { w -> set { it.copy(soundBalance = (kotlin.math.round(w / 10) * 10).toInt()) } }, valueRange = -100f..100f, steps = 19, enabled = can)
+                    ui.feice.mochi.basic.MochiSlider(
+                        value = s.soundBalance.toFloat(),
+                        onValueChange = { w -> set { it.copy(soundBalance = (kotlin.math.round(w / 10) * 10).toInt()) } },
+                        valueRange = -100f..100f,
+                        steps = 19,
+                        origin = 0f,
+                        enabled = can,
+                    )
                 }
                 Switchy(tr("Night mode"), tr("Quiet parts up, loud parts down. Good for listening softly at night"), s.nightSound, can) { b -> set { it.copy(nightSound = b) } }
                 Switchy(tr("For videos too"), tr("Use the equalizer and effects for videos as well (off: music only)"), s.soundVideo, can) { b -> set { it.copy(soundVideo = b) } }

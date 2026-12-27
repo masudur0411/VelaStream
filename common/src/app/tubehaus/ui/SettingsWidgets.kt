@@ -94,7 +94,7 @@ internal fun Toggle(title: String, sub: String, on: Boolean, enabled: Boolean = 
         .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Words(title, sub, Modifier.weight(1f).padding(end = 12.dp))
-        // Mochi gel switch on phones & tablets; high-contrast Material switch on TV
+        // Masud UI gel switch on phones & tablets; high-contrast Material switch on TV
         if (tv) Switch(on, null, enabled = enabled, colors = SwitchDefaults.colors(
             uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
             uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,

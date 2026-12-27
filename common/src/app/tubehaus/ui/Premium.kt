@@ -207,7 +207,12 @@ fun ColumnScope.SpeedPicker(start: Float, pick: (Float) -> Unit) {
         modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundStep("−", tr("Slower")) { put(x - 0.05f) }
-        Slider(x, { put(it) }, valueRange = 0.25f..4f, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+        ui.feice.mochi.basic.MochiSlider(
+            value = x,
+            onValueChange = { put(it) },
+            valueRange = 0.25f..4f,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+        )
         RoundStep("+", tr("Faster")) { put(x + 0.05f) }
     }
     // a flowing row, not a lazy one: on a computer this page sits in a drop-down menu, which measures its content first

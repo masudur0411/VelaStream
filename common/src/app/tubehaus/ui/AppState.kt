@@ -200,12 +200,15 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
 
     /** a newer version to offer, found by [checkForUpdates] */
     var update by mutableStateOf<Remote.Release?>(null)
+    private var checkedOnLaunch = false
 
-    /** each time the app opens (at most every 10 minutes) unless [now]; [quiet]: say nothing when there is nothing new */
+    /** Always checks once on cold launch (when auto-update is on), then at most every 10 minutes unless [now]. */
     fun checkForUpdates(now: Boolean = false, quiet: Boolean = true) {
         val set = store.settings.value
-        // iOS: installed by hand (Sideloadly, AltStore), so a newer version opens its release page; the engine's fixes come here too
-        if (!now && (!set.checkUpdates || Sys.nowMs() - set.checkedAt < 10 * 60_000L)) return
+        val firstCheck = !checkedOnLaunch
+        checkedOnLaunch = true
+        if (!now && !set.checkUpdates) return
+        if (!now && !firstCheck && Sys.nowMs() - set.checkedAt < 10 * 60_000L) return
         scope.launch {
             store.settings.update { it.copy(checkedAt = Sys.nowMs()) }
             Remote.refreshClients()

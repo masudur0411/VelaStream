@@ -108,7 +108,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.webkit:webkit:1.14.0")
 
-    // Mochi Compose 0.8.1: elastic press deform, press glow, rubber-band overscroll & liquid glass UI
+    // Masud UI: elastic press deform, press glow, rubber-band overscroll, gel switches/sliders & Liquid Glass
     implementation("io.github.feice11:mochi-compose:0.8.1")
     implementation("io.github.feice11:mochi-icons:0.8.1")
 

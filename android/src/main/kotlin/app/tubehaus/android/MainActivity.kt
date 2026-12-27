@@ -204,7 +204,7 @@ class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Mochi edge-to-edge: transparent system bars with automatic contrast for VelaStream
+        // Masud UI edge-to-edge: transparent system bars with automatic contrast for VelaStream
         mochiEnableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
