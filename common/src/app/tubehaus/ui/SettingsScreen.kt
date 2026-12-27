@@ -79,7 +79,7 @@ val UNDER_PARTS = listOf(
     "description" to "Description",
 )
 
-const val VERSION = "0.0.6"
+const val VERSION = "0.0.7"
 
 /** Settings' categories, as cards on its first page: key, icon, title, what is inside */
 private class Cat(val key: String, val icon: Symbol, val title: String, val sub: String)
@@ -132,18 +132,14 @@ private fun TvSettingsScreen(app: AppState) {
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     Narrow {
         Column(Modifier.fillMaxSize()) {
-            OutlinedTextField(
-                q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).tvField(),
-                singleLine = true, shape = Round(26.dp),
-                placeholder = { Text(tr("Search settings...")) },
-                // Done: on into what it found (#531)
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
-                    defaultKeyboardAction(androidx.compose.ui.text.input.ImeAction.Done)
-                    focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
-                }),
-                leadingIcon = { Icon(Sym.Search.outline, null) },
-                trailingIcon = if (q.isNotEmpty()) ({ IconButton(onClick = { q = "" }) { Icon(Sym.Close.fill, tr("Clear")) } }) else null,
+            ui.feice.mochi.basic.MochiSearchBar(
+                query = q,
+                onQueryChange = { q = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).tvField(),
+                placeholder = tr("Search settings..."),
+                cancelText = tr("Clear"),
+                onSearch = { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) },
+                onCancel = { q = "" },
             )
             if (q.isBlank()) {
                 val today = app.store.stats.state.collectAsState().value.days[Sys.today()]

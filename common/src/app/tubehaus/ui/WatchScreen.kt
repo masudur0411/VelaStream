@@ -112,7 +112,7 @@ fun WatchScreen(app: AppState) {
         val tablet = app.platform.touch
         // a tablet held upright stacks like a phone (the video across the top, everything under it);
         // side by side would leave the video small in the middle of a tall screen
-        val wide = maxWidth > 840.dp && !(tablet && maxHeight > maxWidth)
+        val wide = maxWidth > 840.dp
         val narrow = maxWidth < 600.dp
         // tablets and TVs: a narrower panel, so the video gets most of the width
         val sideWidth = if (tablet || app.platform.tv) minOf(380.dp, maxWidth * 0.32f) else minOf(420.dp, maxWidth * 0.4f)

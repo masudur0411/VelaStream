@@ -114,6 +114,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ui.feice.mochi.effect.elastic.mochiPressDeform
+import ui.feice.mochi.effect.glass.MochiBackdrop
+import ui.feice.mochi.effect.glass.MochiGlassSurface
+import ui.feice.mochi.effect.glass.mochiBackdropSource
+import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
@@ -462,6 +466,7 @@ internal fun Shell(app: AppState) {
             } else edge.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 500f))
         }
     }
+    val glassBackdrop = rememberMochiBackdrop(MaterialTheme.colorScheme.background)
     Box(Modifier.fillMaxSize().onSizeChanged { shellWidth = with(dens) { it.width.toDp() } }) {
     Scaffold(
         topBar = { if (showTop) Box(Modifier.clipToBounds().layout { m, c ->
@@ -484,7 +489,7 @@ internal fun Shell(app: AppState) {
                 val barOn = (compact || mid) && cur !is Screen.Watch && cur !is Screen.NowPlaying
                 Box(Modifier.onSizeChanged { barPx = it.height }) {
                     if (barOn) androidx.compose.animation.AnimatedVisibility(navShown || !autoHide, enter = expandVertically(), exit = shrinkVertically()) {
-                        PhoneBar(app, root)
+                        PhoneBar(app, root, glassBackdrop)
                     }
                 }
                 // no tab bar under it (scrolled away, or a tablet's side menu): the mini player and the page stop above
@@ -498,7 +503,7 @@ internal fun Shell(app: AppState) {
     ) { pad ->
         // the bars' room counts as already given: a bottom search box with imePadding rises by the keyboard's height
         // minus the tab bar under it, not by the whole keyboard on top of the tab bar (an empty gap above the keyboard)
-        Row(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad).let { if (autoHide && cur !is Screen.Shorts) it.nestedScroll(navScroll).nestedScroll(topScroll.nestedScrollConnection) else it }) {
+        Row(Modifier.fillMaxSize().mochiBackdropSource(glassBackdrop).padding(pad).consumeWindowInsets(pad).let { if (autoHide && cur !is Screen.Shorts) it.nestedScroll(navScroll).nestedScroll(topScroll.nestedScrollConnection) else it }) {
             // tablets: the side rail steps aside while watching, so the video gets the room
             if (guideShown) DeskGuide(app, cur, root, tabs(app, phone = false))
             else if (railShown) AnimatedVisibility(navShown || !autoHide, enter = expandHorizontally(), exit = shrinkHorizontally()) {
@@ -693,7 +698,7 @@ internal val BAR_SIDE = 12.dp
 internal val BAR_R = 31.dp
 
 @Composable
-private fun PhoneBar(app: AppState, root: Screen?) {
+private fun PhoneBar(app: AppState, root: Screen?, backdrop: MochiBackdrop? = null) {
     val c = MaterialTheme.colorScheme
     val sub = subTabs(app, root)
     // the page of the opened-up tab that is in front (the tab itself when nothing is on top of it)
@@ -712,27 +717,19 @@ private fun PhoneBar(app: AppState, root: Screen?) {
         else if (m3) Modifier.fillMaxWidth().background(c.surfaceContainer).windowInsetsPadding(NavigationBarDefaults.windowInsets)
         else Modifier.fillMaxWidth().windowInsetsPadding(NavigationBarDefaults.windowInsets).padding(start = BAR_SIDE, end = BAR_SIDE, top = 4.dp, bottom = 8.dp)) {
         CompositionLocalProvider(LocalM3Bar provides m3, LocalYtBar provides yt) {
-        Box(
-            if (yt) Modifier.fillMaxWidth().height(54.dp)
-            else if (m3) Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 4.dp)
-            else Modifier.fillMaxWidth().height(if (apple) 58.dp else 64.dp)
-                .shadow(18.dp, shape, ambientColor = Color(0xFF6366F1).copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.35f))
-                .clip(shape)
-                // Liquid Glass capsule: translucent frosted tint with specular top highlight sheen
-                .background(c.surfaceContainerHigh.copy(alpha = 0.72f))
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.Transparent),
-                    ),
-                )
+        MochiGlassSurface(
+            modifier = Modifier.fillMaxWidth().height(if (apple) 58.dp else 64.dp)
+                .shadow(18.dp, shape, ambientColor = Color(0xFF6366F1).copy(alpha = 0.24f), spotColor = Color.Black.copy(alpha = 0.35f))
                 .border(
                     width = 1.dp,
                     brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.45f), Color(0xFF22D3EE).copy(alpha = 0.16f), Color.White.copy(alpha = 0.12f)),
+                        listOf(Color.White.copy(alpha = 0.50f), Color(0xFF22D3EE).copy(alpha = 0.18f), Color.White.copy(alpha = 0.14f)),
                     ),
                     shape = shape,
                 )
                 .padding(horizontal = 6.dp),
+            backdrop = backdrop,
+            cornerRadius = BAR_R,
         ) {
             // opening up slides the pages in from the right over the tabs; the back button slides them out again
             androidx.compose.animation.AnimatedContent(
