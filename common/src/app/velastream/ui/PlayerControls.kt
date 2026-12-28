@@ -32,6 +32,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -428,6 +429,7 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
         LaunchedEffect(pbz.stretch) { player.setStretch(pbz.stretch) }
         LaunchedEffect(pbz.aspect) { player.setAspect(pbz.aspect) }
         var zoomNote by remember { mutableStateOf(0) }
+        var zoomLabel by remember { mutableStateOf("") }
         val pinchHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         // taps and clicks anywhere on the video
         Box(
@@ -446,7 +448,17 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
                                 if (!decided && (scale > 1.12f || scale < 0.88f)) {
                                     decided = true
                                     val want = scale > 1f
-                                    if (want != pbz.fillScreen) { setFit(pbz, if (want) "zoom" else "fit"); zoomNote++; pinchHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate) }
+                                    if (want != pbz.fillScreen) {
+                                        setFit(pbz, if (want) "zoom" else "fit")
+                                        zoomLabel = if (want) "Zoomed to fill" else "Original size"
+                                        zoomNote++
+                                        pinchHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
+                                    } else if (want && scale > 1.45f && !pbz.stretch) {
+                                        setFit(pbz, "stretch")
+                                        zoomLabel = "Stretch to fill"
+                                        zoomNote++
+                                        pinchHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
+                                    }
                                 }
                             }
                         } while (e.changes.any { it.pressed })
@@ -704,17 +716,25 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
         AnimatedVisibility(scrub != null, enter = fadeIn(tween(Motion.SHORT)) + androidx.compose.animation.scaleIn(initialScale = 0.92f),
             exit = fadeOut(tween(Motion.SHORT)) + androidx.compose.animation.scaleOut(targetScale = 0.94f), modifier = Modifier.align(Alignment.Center)) {
             val (to, by) = lastScrub
-            Column(Modifier.clip(Round(20.dp)).background(Color(0x8F000000)).padding(horizontal = 22.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.clip(Round(22.dp))
+                    .background(Color(0x8A000000))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.28f), Round(22.dp))
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(durationMs(to), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text((if (by < 0) "-" else "+") + durationMs(abs(by)), color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text((if (by < 0) "-" else "+") + durationMs(abs(by)), color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        // held down: "2x" at the top while the finger stays
+        // held down: "2x" at the top while the finger stays (glass pill)
         AnimatedVisibility(fast != null, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT)),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)) {
             Row(
-                Modifier.background(Color(0x99000000), Round(50)).padding(horizontal = 14.dp, vertical = 6.dp),
+                Modifier.clip(Round(50))
+                    .background(Color(0x8A000000))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.28f), Round(50))
+                    .padding(horizontal = 16.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(speedLabel(holdSpeed), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -735,10 +755,17 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
         if (app.playback.keysHelp && fullscreen == app.fullscreen) AppDirection { KeysDialog { app.playback.keysHelp = false } }
         if (zoomNote > 0) {
             var showNote by remember { mutableStateOf(false) }
-            LaunchedEffect(zoomNote) { showNote = true; delay(1100); showNote = false }
+            LaunchedEffect(zoomNote) { showNote = true; delay(1200); showNote = false }
             androidx.compose.animation.AnimatedVisibility(showNote, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.MEDIUM)), modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp)) {
-                Text(tr(if (pbz.fillScreen) "Zoomed to fill" else "Original size"), color = Color.White, style = MaterialTheme.typography.labelLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
-                    modifier = Modifier.clip(Round(50)).background(Color(0x99000000)).padding(horizontal = 14.dp, vertical = 6.dp))
+                Text(
+                    tr(zoomLabel.ifEmpty { if (pbz.fillScreen) "Zoomed to fill" else "Original size" }),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
+                    modifier = Modifier.clip(Round(50))
+                        .background(Color(0x8A000000))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.28f), Round(50))
+                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                )
             }
         }
         // ended with a suggestion next: it is counted down, and can be stopped or started now
@@ -889,7 +916,10 @@ private fun LevelHud(kind: String, level: Float, tall: Boolean) {
         else -> Sym.VolumeUp.fill
     }
     Column(
-        Modifier.width(52.dp).clip(Round(26.dp)).background(Color(0x8A000000)).padding(vertical = 14.dp),
+        Modifier.width(54.dp).clip(Round(27.dp))
+            .background(Color(0x80000000))
+            .border(0.8.dp, Color.White.copy(alpha = 0.28f), Round(27.dp))
+            .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("${(level * 100).toInt()}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)

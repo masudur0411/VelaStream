@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.sp
 import app.velastream.engine.Sys
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -233,7 +234,7 @@ fun NowPlayingScreen(app: AppState) {
             alpha = 1f - (drop.value / tall).coerceIn(0f, 1f) * 0.6f
         }) {
         val tone = rememberCoverTone(s)
-        NowBackdrop(tone)
+        NowBackdrop(s, tone)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth > 760.dp
             androidx.compose.runtime.SideEffect { wideNow = wide }
@@ -243,7 +244,9 @@ fun NowPlayingScreen(app: AppState) {
                 Row(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, bottom = 32.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { SongPanel(app, s, big = true, cover = coverDrag.then(coverLook), peek = peek) }
                     Column(Modifier.weight(1f).widthIn(max = 470.dp).fillMaxHeight().clip(Round(28.dp))
-                        .background(c.background.copy(alpha = 0.55f)).padding(8.dp)) {
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .border(0.75.dp, Color.White.copy(alpha = 0.22f), Round(28.dp))
+                        .padding(10.dp)) {
                         NowTabs(tab) { tab = it }
                         Box(Modifier.weight(1f)) { if (tab == 0) QueuePanel(app) else LyricsPanel(app, s) }
                     }
@@ -275,16 +278,25 @@ fun NowPlayingScreen(app: AppState) {
                             exit = androidx.compose.animation.fadeOut(tween(Motion.SHORT)) + androidx.compose.animation.slideOutVertically(tween(Motion.SHORT)) { -it }) {
                             NowStickyBar(app, s, tone) { scope.launch { scroll.animateScrollTo(0) } }
                         }
-                    } else Column(Modifier.fillMaxSize().then(if (tab == 1) Modifier.background(tone) else Modifier).navigationBarsPadding()) {
+                    } else Column(Modifier.fillMaxSize().navigationBarsPadding()) {
                         PanelTop(app, s) { panel = false }
                         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) { if (tab == 0) QueuePanel(app) else LyricsPanel(app, s, tone) }
-                        // the lyrics opened up: the seek bar and the play button stay under them
-                        if (tab == 1) Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                                PillButton(tr("Share"), Sym.Share.outline, height = 36.dp) { app.share(s.title, app.videoLink(s.id)) }
+                        // the lyrics opened up: the seek bar and the play button stay under them in a floating glass dock
+                        if (tab == 1) Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+                                .clip(Round(28.dp))
+                                .background(Color.Black.copy(alpha = 0.28f))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.22f), Round(28.dp))
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                PillButton(tr("Share"), Sym.Share.outline, height = 34.dp) { app.share(s.title, app.videoLink(s.id)) }
+                                Spacer(Modifier.weight(1f))
+                                IconButton(onClick = { app.playback.soundOpen = true }) { Icon(Sym.Tune.outline, tr("Sound & equalizer"), tint = Color.White) }
                             }
                             SeekRow(app)
-                            BigPlay(app, 64.dp)
+                            BigPlay(app, 62.dp)
                         }
                     }
                 }
@@ -293,11 +305,12 @@ fun NowPlayingScreen(app: AppState) {
     }
 }
 
-/** the page's colour: the cover's own, fading down into the background (Spotify's player) */
+/** the page's backdrop: live blurred album art layered over the cover's tone gradient (Apple Music glass feel) */
 @Composable
-private fun NowBackdrop(tone: Color) {
+private fun NowBackdrop(s: Song, tone: Color) {
     val bg = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tone, 0.55f to androidx.compose.ui.graphics.lerp(tone, bg, 0.55f), 1f to bg)))
+    CoverGlow(s)
 }
 
 /** the top of the opened lyrics or queue: down puts them away; the song in the middle */
@@ -627,13 +640,25 @@ private fun SongPanel(app: AppState, s: Song, big: Boolean, cover: Modifier = Mo
                 app.toast(tr(when (pb.repeat) { 1 -> "Repeat all"; 2 -> "Repeat this song"; else -> "Repeat off" }))
             }
         } }
-        // Spotify's last row: the lyrics on the left; sharing and the queue on the right
-        if (phone) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Glass action bar: lyrics on the left; EQ, download, share and queue on the right
+        if (phone) Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp)
+                .clip(Round(24.dp))
+                .background(Color.White.copy(alpha = 0.08f))
+                .border(0.75.dp, Color.White.copy(alpha = 0.18f), Round(24.dp))
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(onClick = onLyrics) { Icon(Sym.Lyrics.outline, tr("Lyrics")) }
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = { app.playback.soundOpen = true }) { Icon(Sym.Tune.outline, tr("Sound & equalizer")) }
             SongSaveButton(app, s)
             IconButton(onClick = { app.share(s.title, app.videoLink(s.id)) }) { Icon(Sym.Share.outline, tr("Share")) }
             IconButton(onClick = onQueue) { Icon(Sym.QueueMusic.outline, tr("Next songs")) }
+        } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            PillButton(tr("Equalizer"), Sym.Tune.outline, height = 34.dp) { app.playback.soundOpen = true }
+            Spacer(Modifier.weight(1f))
         }
     }
     }
@@ -826,14 +851,16 @@ private fun LyricsPanel(app: AppState, s: Song, tone: Color? = null) {
         !done -> Busy(Modifier.fillMaxWidth().padding(32.dp))
         f == null || f.lines.isEmpty() -> Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(tr("No lyrics found for this song"), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            Text(tr("Lyrics come from LRCLIB"), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Lyrics come from 7 keyless providers"), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         else -> {
             val st by app.player.state.collectAsState()
+            val credit = f.source.takeIf { it.isNotBlank() }?.let { tr("Lyrics from {s}").replace("{s}", it) }
+                ?: tr(if (f.youTube) "Lyrics from YouTube Music" else "Lyrics come from LRCLIB")
             if (f.synced) {
                 val shift = app.store.settings.state.collectAsState().value.lyricsShift.toLong()
                 val clock = rememberLyricsClock(app)
-                SyncedLyrics(f.lines, clock, { app.player.seekTo((it - shift).coerceAtLeast(0)) }, tr(if (f.youTube) "Lyrics from YouTube Music" else "Lyrics come from LRCLIB"), Modifier.fillMaxSize(), app.store.settings.value.lyricsAt,
+                SyncedLyrics(f.lines, clock, { app.player.seekTo((it - shift).coerceAtLeast(0)) }, credit, Modifier.fillMaxSize(), app.store.settings.value.lyricsAt,
                     flat = tone?.let { androidx.compose.ui.graphics.lerp(it, Color.White, 0.62f) })
             } else {
             val list = rememberLazyListState()
@@ -869,7 +896,7 @@ private fun LyricsPanel(app: AppState, s: Song, tone: Color? = null) {
                     )
                 }
                 item {
-                    Text(tr(if (f.youTube) "Lyrics from YouTube Music" else "Lyrics come from LRCLIB"), Modifier.padding(top = 20.dp),
+                    Text(credit, Modifier.padding(top = 20.dp),
                         style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
                 }
             }

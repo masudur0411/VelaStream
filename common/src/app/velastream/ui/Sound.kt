@@ -1,6 +1,10 @@
 package app.velastream.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -18,8 +22,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.velastream.data.Settings
 import app.velastream.engine.Stream
 
@@ -51,8 +59,10 @@ val SOUND_BANDS = intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 1600
 val SOUND_PRESETS: List<Pair<String, List<Float>>> = listOf(
     "flat" to listOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
     "bass" to listOf(6, 5, 4, 2, 0, 0, 0, 0, 0, 0),
-    "treble" to listOf(0, 0, 0, 0, 0, 1, 2, 4, 5, 6),
     "vocal" to listOf(-2, -2, -1, 1, 3, 4, 3, 1, 0, -1),
+    "podcast" to listOf(-4, -3, -1, 2, 4, 4, 3, 1, 0, -2),
+    "night" to listOf(2, 1, 0, 0, 1, 1, 0, -1, -2, -3),
+    "treble" to listOf(0, 0, 0, 0, 0, 1, 2, 4, 5, 6),
     "pop" to listOf(-1, 1, 2, 3, 2, 0, -1, -1, 0, 1),
     "rock" to listOf(4, 3, 2, 0, -1, -1, 1, 2, 3, 4),
     "jazz" to listOf(3, 2, 1, 2, -1, -1, 0, 1, 2, 3),
@@ -65,7 +75,8 @@ val SOUND_PRESETS: List<Pair<String, List<Float>>> = listOf(
 
 /** the English name of a preset (translated with tr) */
 fun presetName(k: String): String = when (k) {
-    "flat" -> "Flat"; "bass" -> "Bass boost"; "treble" -> "Treble boost"; "vocal" -> "Vocal"; "pop" -> "Pop"
+    "flat" -> "Flat"; "bass" -> "Bass boost"; "treble" -> "Treble boost"; "vocal" -> "Vocal"
+    "podcast" -> "Podcast"; "night" -> "Night mode"; "pop" -> "Pop"
     "rock" -> "Rock"; "jazz" -> "Jazz"; "classical" -> "Classical"; "electronic" -> "Electronic"; "acoustic" -> "Acoustic"
     "hiphop" -> "Hip-hop"; "speech" -> "Speech"; else -> "Custom"
 }
@@ -105,19 +116,56 @@ fun SoundDialog(app: AppState, close: () -> Unit) {
     val preset = presetOf(gains)
     androidx.compose.material3.AlertDialog(
         onDismissRequest = close,
-        title = { androidx.compose.material3.Text(tr("Sound")) },
+        shape = Round(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        title = {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Sound & Equalizer"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                Text(
+                    tr(if (s.eqOn) presetName(preset) else "Off"),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clip(Round(50))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                        .border(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), Round(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 if (!can) Text(tr("This player can't change the sound"), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall)
                 Switchy(tr("Loudness matching"), tr("Uses the loudness YouTube gives for each video: loud videos and songs are turned down so everything plays at a similar level"), s.soundNorm, can) { b -> set { it.copy(soundNorm = b) } }
-                Switchy(tr("Equalizer"), "", s.eqOn, can) { b -> set { it.copy(eqOn = b) } }
-                FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for ((k, v) in SOUND_PRESETS) androidx.compose.material3.FilterChip(
-                        selected = s.eqOn && preset == k, enabled = can,
-                        onClick = { set { it.copy(eqOn = true, eqGains = v) } },
-                        label = { Text(tr(presetName(k))) },
-                    )
-                    if (preset == "custom") androidx.compose.material3.FilterChip(selected = s.eqOn, onClick = { set { it.copy(eqOn = true) } }, label = { Text(tr("Custom")) }, enabled = can)
+                Switchy(tr("Equalizer"), tr("10-band EQ with instant presets"), s.eqOn, can) { b -> set { it.copy(eqOn = b) } }
+                FlowRow(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((k, v) in SOUND_PRESETS) {
+                        val active = s.eqOn && preset == k && (k != "night" || s.nightSound)
+                        val c = MaterialTheme.colorScheme
+                        Box(
+                            Modifier.clip(Round(50))
+                                .background(if (active) c.onSurface else c.onSurface.copy(alpha = 0.07f))
+                                .border(0.75.dp, if (active) c.onSurface else c.onSurface.copy(alpha = 0.16f), Round(50))
+                                .clickable(enabled = can) {
+                                    set { it.copy(eqOn = true, eqGains = v, nightSound = if (k == "night") true else it.nightSound) }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                        ) {
+                            Text(tr(presetName(k)), fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, color = if (active) c.surface else c.onSurface)
+                        }
+                    }
+                    if (preset == "custom") {
+                        val c = MaterialTheme.colorScheme
+                        Box(
+                            Modifier.clip(Round(50))
+                                .background(if (s.eqOn) c.onSurface else c.onSurface.copy(alpha = 0.07f))
+                                .border(0.75.dp, c.onSurface.copy(alpha = 0.22f), Round(50))
+                                .clickable(enabled = can) { set { it.copy(eqOn = true) } }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                        ) {
+                            Text(tr("Custom"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (s.eqOn) c.surface else c.onSurface)
+                        }
+                    }
                 }
                 SOUND_BANDS.forEachIndexed { i, hz ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
