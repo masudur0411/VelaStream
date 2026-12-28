@@ -617,29 +617,58 @@ private fun SongPanel(app: AppState, s: Song, big: Boolean, cover: Modifier = Mo
                 else PillButton(tr("Back to music"), Sym.Album.outline, height = 34.dp) { pb.hideVideo() }
             }
         }
-        // the title on the left and the heart on the right, as music apps have it
-        Row(Modifier.fillMaxWidth().padding(top = if (phone) 12.dp else 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(s.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(s.artist, Modifier.tvClickable(Round(6.dp)) { if (s.artistId.startsWith("UC")) app.go(Screen.Artist(s.artistId, s.artist)) },
-                    style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Glass card for title, seek bar & playback controls on phone
+        if (phone) Column(
+            Modifier.fillMaxWidth().padding(top = 12.dp)
+                .clip(Round(28.dp))
+                .background(Color.White.copy(alpha = 0.08f))
+                .border(0.75.dp, Color.White.copy(alpha = 0.20f), Round(28.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(s.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(s.artist, Modifier.tvClickable(Round(6.dp)) { if (s.artistId.startsWith("UC")) app.go(Screen.Artist(s.artistId, s.artist)) },
+                        style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                RoundIcon(if (liked) Sym.Favorite.fill else Sym.Favorite.outline, tr("Like"), 48.dp, tint = if (liked) Red else Color.Unspecified) { like() }
             }
-            RoundIcon(if (liked) Sym.Favorite.fill else Sym.Favorite.outline, tr("Like"), 48.dp, tint = if (liked) Red else Color.Unspecified) { like() }
+            SeekRow(app)
+            TimeLtr { Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically) {
+                RoundIcon(Sym.Shuffle.fill, tr("Shuffle"), on = pb.shuffle) { pb.toggleShuffle() }
+                RoundIcon(Sym.SkipPrevious.fill, tr("Previous"), 56.dp) { pb.previous() }
+                BigPlay(app, 72.dp)
+                RoundIcon(Sym.SkipNext.fill, tr("Next"), 56.dp) { pb.skipNext() }
+                RoundIcon(if (pb.repeat == 2) Sym.RepeatOne.fill else Sym.Repeat.fill, tr("Repeat"), on = pb.repeat > 0) {
+                    pb.repeat = (pb.repeat + 1) % 3
+                    app.toast(tr(when (pb.repeat) { 1 -> "Repeat all"; 2 -> "Repeat this song"; else -> "Repeat off" }))
+                }
+            } }
+        } else {
+            // the title on the left and the heart on the right, as music apps have it
+            Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(s.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(s.artist, Modifier.tvClickable(Round(6.dp)) { if (s.artistId.startsWith("UC")) app.go(Screen.Artist(s.artistId, s.artist)) },
+                        style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                RoundIcon(if (liked) Sym.Favorite.fill else Sym.Favorite.outline, tr("Like"), 48.dp, tint = if (liked) Red else Color.Unspecified) { like() }
+            }
+            SeekRow(app)
+            TimeLtr { Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically) {
+                RoundIcon(Sym.Shuffle.fill, tr("Shuffle"), on = pb.shuffle) { pb.toggleShuffle() }
+                RoundIcon(Sym.SkipPrevious.fill, tr("Previous"), 56.dp) { pb.previous() }
+                BigPlay(app, 76.dp)
+                RoundIcon(Sym.SkipNext.fill, tr("Next"), 56.dp) { pb.skipNext() }
+                RoundIcon(if (pb.repeat == 2) Sym.RepeatOne.fill else Sym.Repeat.fill, tr("Repeat"), on = pb.repeat > 0) {
+                    pb.repeat = (pb.repeat + 1) % 3
+                    app.toast(tr(when (pb.repeat) { 1 -> "Repeat all"; 2 -> "Repeat this song"; else -> "Repeat off" }))
+                }
+            } }
         }
-        SeekRow(app)
-        // the five buttons in one row, as on the web: shuffle, previous, the big round play, next, repeat; left to right in
-        // every language, as the bar above them and the cover's swipe (left: the next song) (#390)
-        TimeLtr { Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Sym.Shuffle.fill, tr("Shuffle"), on = pb.shuffle) { pb.toggleShuffle() }
-            RoundIcon(Sym.SkipPrevious.fill, tr("Previous"), 56.dp) { pb.previous() }
-            BigPlay(app, 76.dp)
-            RoundIcon(Sym.SkipNext.fill, tr("Next"), 56.dp) { pb.skipNext() }
-            RoundIcon(if (pb.repeat == 2) Sym.RepeatOne.fill else Sym.Repeat.fill, tr("Repeat"), on = pb.repeat > 0) {
-                pb.repeat = (pb.repeat + 1) % 3
-                app.toast(tr(when (pb.repeat) { 1 -> "Repeat all"; 2 -> "Repeat this song"; else -> "Repeat off" }))
-            }
-        } }
         // Glass action bar: lyrics on the left; EQ, download, share and queue on the right
         if (phone) Row(
             Modifier.fillMaxWidth().padding(top = 6.dp)

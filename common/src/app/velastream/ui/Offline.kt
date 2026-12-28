@@ -8,8 +8,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import app.velastream.data.SongMeta
 import app.velastream.data.Watched
 import androidx.compose.foundation.layout.Column
@@ -187,6 +192,7 @@ internal fun clockSecs(t: String): Int? {
     return parts.fold(0) { acc, p -> acc * 60 + p.toInt() }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OfflineDialog(app: AppState, v: Video) {
     val all = listOf(4320, 2160, 1440, 1080, 720, 480, 360, 240, 144)
@@ -227,25 +233,37 @@ fun OfflineDialog(app: AppState, v: Video) {
     val partOk = fromSec != null && toSec != null && toSec > fromSec && (v.lengthSec <= 0 || fromSec < v.lengthSec)
     AlertDialog(
         onDismissRequest = { app.offline.asking = null },
-        title = { Text(tr("Download")) },
+        shape = Round(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        title = { Text(tr("Download"), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(v.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(bottom = 8.dp))
-                for (h in heights) Row(
-                    Modifier.fillMaxWidth().clickable { pick = h; picked = true }.padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(pick == h, onClick = { pick = h; picked = true })
-                    Text(if (h == 144) "${h}p · " + tr("smallest") else if (h == 4320) "8K" else "${h}p")
-                }
-                // the sound alone, as a song is kept: much smaller, and it plays with the screen off
-                Row(
-                    Modifier.fillMaxWidth().clickable { pick = 0 }.padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(pick == 0, onClick = { pick = 0 })
-                    Text(tr("Audio only"))
+                    modifier = Modifier.padding(bottom = 12.dp))
+                Text(tr("Quality"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 6.dp))
+                val c = MaterialTheme.colorScheme
+                FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (h in heights) {
+                        val active = pick == h
+                        val label = when (h) { 4320 -> "8K"; 2160 -> "4K"; 144 -> "144p"; else -> "${h}p" }
+                        Box(
+                            Modifier.clip(Round(50))
+                                .background(if (active) c.onSurface else c.onSurface.copy(alpha = 0.08f))
+                                .border(0.75.dp, if (active) c.onSurface else c.onSurface.copy(alpha = 0.16f), Round(50))
+                                .clickable { pick = h; picked = true }
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                        ) { Text(label, fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, color = if (active) c.surface else c.onSurface) }
+                    }
+                    // Audio only pill
+                    val audioActive = pick == 0
+                    Box(
+                        Modifier.clip(Round(50))
+                            .background(if (audioActive) c.onSurface else c.onSurface.copy(alpha = 0.08f))
+                            .border(0.75.dp, if (audioActive) c.onSurface else c.onSurface.copy(alpha = 0.16f), Round(50))
+                            .clickable { pick = 0 }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) { Text(tr("Audio only"), fontSize = 13.sp, fontWeight = if (audioActive) FontWeight.Bold else FontWeight.Medium, color = if (audioActive) c.surface else c.onSurface) }
                 }
                 // H.264 only: a file every phone gallery, TV and player plays smoothly (up to 1080p)
                 if (pick > 0 && !onServer) Row(
@@ -397,29 +415,91 @@ fun DownloadsScreen(app: AppState) {
     androidx.compose.runtime.LaunchedEffect(Unit) { app.offline.prune() }
     val saved by app.offline.saved.collectAsState()
     val songs = savedSongIds(app)
-    val items = saved.items.values.filter { it.id !in songs }.sortedByDescending { it.at }
+    val allItems = saved.items.values.filter { it.id !in songs }.sortedByDescending { it.at }
+    var filter by remember { mutableStateOf(0) } // 0 = All, 1 = Videos, 2 = Audio
+    val items = when (filter) {
+        1 -> allItems.filter { it.video.height > 0 }
+        2 -> allItems.filter { it.video.height <= 0 }
+        else -> allItems
+    }
+    val videoCount = allItems.count { it.video.height > 0 }
+    val audioCount = allItems.count { it.video.height <= 0 }
+    val activeList = app.offline.pending.values.filter { it.id !in songs }
+    val totalBytes = allItems.sumOf { it.size }
     var note by remember { mutableStateOf("") }
+    var confirmClearAll by remember { mutableStateOf(false) }
+    val c = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             SectionTitle(tr("Downloads"))
-            Text(
-                if (items.isEmpty()) tr("Videos you download play here without internet.")
-                else tr("{n} videos · {s} on this device").replace("{n}", "${items.size}").replace("{s}", sizeText(items.sumOf { it.size })),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+            // Glass storage summary card
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(Round(22.dp))
+                    .background(c.surfaceContainerHigh.copy(alpha = 0.72f))
+                    .border(0.75.dp, c.onSurface.copy(alpha = 0.14f), Round(22.dp))
+                    .padding(16.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (allItems.isEmpty() && activeList.isEmpty()) tr("Ready for offline viewing")
+                            else sizeText(totalBytes) + " " + tr("used on this device"),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            listOfNotNull(
+                                "$videoCount " + tr("videos"),
+                                "$audioCount " + tr("audio"),
+                                if (activeList.isNotEmpty()) "${activeList.size} " + tr("downloading") else null,
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.onSurfaceVariant,
+                        )
+                    }
+                    if (allItems.isNotEmpty()) TextButton(onClick = { confirmClearAll = true }) {
+                        Text(tr("Clear all"), color = c.onSurfaceVariant)
+                    }
+                }
+                if (allItems.isNotEmpty()) Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(tr("All"), tr("Videos"), tr("Audio")).forEachIndexed { idx, label ->
+                        val active = filter == idx
+                        Box(
+                            Modifier.clip(Round(50))
+                                .background(if (active) c.onSurface else c.onSurface.copy(alpha = 0.08f))
+                                .border(0.75.dp, if (active) c.onSurface else c.onSurface.copy(alpha = 0.14f), Round(50))
+                                .clickable { filter = idx }
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        ) {
+                            Text(label, fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, color = if (active) c.surface else c.onSurface)
+                        }
+                    }
+                }
+            }
+            if (confirmClearAll) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { confirmClearAll = false },
+                shape = Round(24.dp),
+                title = { Text(tr("Remove all downloads?")) },
+                text = { Text(tr("{n} downloads will be deleted from this device ({s}).").replace("{n}", "${allItems.size}").replace("{s}", sizeText(totalBytes))) },
+                confirmButton = { TextButton(onClick = { confirmClearAll = false; allItems.forEach { app.offline.remove(it.id) } }) { Text(tr("Remove")) } },
+                dismissButton = { TextButton(onClick = { confirmClearAll = false }) { Text(tr("Cancel")) } },
             )
             // one list for the device: said where several people use it (#525)
-            if (items.isNotEmpty() && app.store.people.value.names.size > 1) Text(
+            if (allItems.isNotEmpty() && app.store.people.value.names.size > 1) Text(
                 tr("Everyone who uses this device sees these downloads"),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
             // desktop: where the files are, and a button to keep them somewhere else
             if (app.platform.canChooseDownloads) DownloadFolder(app)
             SmartDownloadsCard(app, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             // the watched ones in one go (Discord)
             val lib by app.store.lib.state.collectAsState()
-            val seen = remember(saved, lib.pos, songs) { items.filter { Watched.isWatchedPos(lib.pos[it.id]) } }
+            val seen = remember(saved, lib.pos, songs) { allItems.filter { Watched.isWatchedPos(lib.pos[it.id]) } }
             var asking by remember { mutableStateOf(false) }
             if (seen.isNotEmpty()) TextButton(onClick = { asking = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text(tr("Remove watched videos ({n})").replace("{n}", "${seen.size}"))
@@ -431,10 +511,10 @@ fun DownloadsScreen(app: AppState) {
                 confirmButton = { TextButton(onClick = { asking = false; seen.forEach { app.offline.remove(it.id) } }) { Text(tr("Remove")) } },
                 dismissButton = { TextButton(onClick = { asking = false }) { Text(tr("Cancel")) } },
             )
-            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
         }
-        items(app.offline.pending.values.filter { it.id !in songs }, key = { "p" + it.id }) { v ->
+        items(activeList, key = { "p" + it.id }) { v ->
             Box(Modifier.animateItem()) { Downloading(app, v) }
         }
         items(items, key = { "s" + it.id }) { s ->
@@ -467,30 +547,36 @@ private fun Downloading(app: AppState, v: app.velastream.engine.Video) {
     val p by androidx.compose.animation.core.animateFloatAsState(target.coerceIn(0f, 1f), androidx.compose.animation.core.spring(0.9f, 60f), label = "p")
     val run by androidx.compose.animation.core.rememberInfiniteTransition(label = "stripes").animateFloat(0f, 1f,
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "s")
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(Round(20.dp)).background(c.surfaceContainer).padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(Round(22.dp))
+            .background(c.surfaceContainerHigh.copy(alpha = 0.72f))
+            .border(0.75.dp, c.onSurface.copy(alpha = 0.14f), Round(22.dp))
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(Modifier.size(width = 96.dp, height = 54.dp).clip(Round(12.dp))) {
             Img(v.thumb, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x88000000)), contentAlignment = Alignment.Center) {
-                val ring = c.primary
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)), contentAlignment = Alignment.Center) {
+                val ring = Color.White
                 Box(Modifier.size(34.dp).drawBehind {
                     val w = 3.dp.toPx()
-                    drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                    drawCircle(Color.White.copy(alpha = 0.25f), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
                     drawArc(ring, -90f, 360f * p, false, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
                 }, contentAlignment = Alignment.Center) {
-                    Text("${(p * 100).toInt()}", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text("${(p * 100).toInt()}", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
             }
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(v.title, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(Round(3.dp)).background(c.surfaceContainerHighest)) {
-                Box(Modifier.fillMaxWidth(p).fillMaxHeight().clip(Round(3.dp)).background(c.primary).drawBehind {
+            Text(v.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(Round(3.dp)).background(c.onSurface.copy(alpha = 0.14f))) {
+                Box(Modifier.fillMaxWidth(p).fillMaxHeight().clip(Round(3.dp)).background(c.onSurface).drawBehind {
                     // light stripes slanting across the filled part, running to the right
                     val step = 12.dp.toPx(); val off = run * step
                     var x = -step + off
                     while (x < size.width) {
-                        drawLine(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f),
+                        drawLine(c.surface.copy(alpha = 0.28f),
                             androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x + size.height, 0f), 3.dp.toPx())
                         x += step
                     }
@@ -499,9 +585,14 @@ private fun Downloading(app: AppState, v: app.velastream.engine.Video) {
             Text(if (p <= 0f) tr("Waiting…") else "${(p * 100).toInt()}%", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp))
         }
-        Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.surfaceContainerHigh)
-            .tvClickable(androidx.compose.foundation.shape.CircleShape) { app.offline.cancel(v.id) }, contentAlignment = Alignment.Center) {
-            Icon(Sym.Close.outline, tr("Cancel"), Modifier.size(20.dp), tint = c.onSurfaceVariant)
+        Box(
+            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(c.onSurface.copy(alpha = 0.1f))
+                .border(0.75.dp, c.onSurface.copy(alpha = 0.16f), androidx.compose.foundation.shape.CircleShape)
+                .tvClickable(androidx.compose.foundation.shape.CircleShape) { app.offline.cancel(v.id) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Sym.Close.outline, tr("Cancel"), Modifier.size(20.dp), tint = c.onSurface)
         }
     }
 }

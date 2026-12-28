@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.togetherWith
@@ -36,6 +37,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -111,8 +113,16 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
  */
 @Composable
 fun VideoArea(app: AppState, modifier: Modifier = Modifier, fullscreen: Boolean = false, sideGestures: Boolean = false, controls: Boolean = true) {
-    Box(modifier.background(Color.Black)) {
-        app.player.View(Modifier.fillMaxSize())
+    Box(modifier.background(Color.Black).clipToBounds()) {
+        app.player.View(
+            Modifier.fillMaxSize().graphicsLayer {
+                val z = app.playback.zoomScale.coerceIn(1f, 5f)
+                scaleX = z
+                scaleY = z
+                translationX = if (z > 1f) app.playback.zoomPanX else 0f
+                translationY = if (z > 1f) app.playback.zoomPanY else 0f
+            },
+        )
         if (controls) Controls(app, fullscreen, sideGestures)
         // TV has its own focusable retry row. Other players keep their existing error UI.
         if (app.platform.tv || app.player.local !is RecoverablePlayer) return@Box
@@ -422,6 +432,7 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
         // off when full screen ends; by the app's state, not this player's: the page's own player under the full-screen one is never full screen
         // full screen starts with the picture last chosen for this video in full screen, else Settings' (a new video too)
         LaunchedEffect(app.fullscreen, pbz.video?.id) {
+            pbz.zoomScale = 1f; pbz.zoomPanX = 0f; pbz.zoomPanY = 0f
             if (!app.fullscreen) { pbz.fillScreen = false; pbz.stretch = false; pbz.aspect = 0f }
             else setFit(pbz, pbz.fitFor?.takeIf { it.first == pbz.video?.id }?.second ?: app.store.settings.value.fitDefault, remember = false)
         }
@@ -430,38 +441,47 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
         LaunchedEffect(pbz.aspect) { player.setAspect(pbz.aspect) }
         var zoomNote by remember { mutableStateOf(0) }
         var zoomLabel by remember { mutableStateOf("") }
+        var pinching by remember { mutableStateOf(false) }
         val pinchHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         // taps and clicks anywhere on the video
         Box(
             Modifier.fillMaxSize()
-                .let { if (touch && fullscreen) it.pointerInput(Unit) {
+                .let { if (touch) it.pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
-                        var scale = 1f
-                        var decided = false
+                        var lastStep = pbz.zoomScale.toInt()
                         do {
                             val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                             val fingers = e.changes.count { it.pressed }
                             if (fingers >= 2) {
-                                scale *= e.calculateZoom()
+                                pinching = true
+                                val factor = e.calculateZoom()
+                                val pan = e.calculatePan()
                                 e.changes.forEach { it.consume() }
-                                if (!decided && (scale > 1.12f || scale < 0.88f)) {
-                                    decided = true
-                                    val want = scale > 1f
-                                    if (want != pbz.fillScreen) {
-                                        setFit(pbz, if (want) "zoom" else "fit")
-                                        zoomLabel = if (want) "Zoomed to fill" else "Original size"
-                                        zoomNote++
-                                        pinchHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
-                                    } else if (want && scale > 1.45f && !pbz.stretch) {
-                                        setFit(pbz, "stretch")
-                                        zoomLabel = "Stretch to fill"
-                                        zoomNote++
-                                        pinchHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
-                                    }
+                                val next = (pbz.zoomScale * factor).coerceIn(1f, 5f)
+                                if (next < 1.04f) {
+                                    pbz.zoomScale = 1f
+                                    pbz.zoomPanX = 0f
+                                    pbz.zoomPanY = 0f
+                                    zoomLabel = "1.0x"
+                                } else {
+                                    val maxX = size.width * (next - 1f) / 2f
+                                    val maxY = size.height * (next - 1f) / 2f
+                                    pbz.zoomScale = next
+                                    pbz.zoomPanX = (pbz.zoomPanX + pan.x).coerceIn(-maxX, maxX)
+                                    pbz.zoomPanY = (pbz.zoomPanY + pan.y).coerceIn(-maxY, maxY)
+                                    val tenths = ((next * 10f).toInt())
+                                    zoomLabel = "${tenths / 10}.${tenths % 10}x"
+                                }
+                                zoomNote++
+                                val step = next.toInt()
+                                if (step != lastStep) {
+                                    lastStep = step
+                                    pinchHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
                                 }
                             }
                         } while (e.changes.any { it.pressed })
+                        pinching = false
                     }
                 } else it }
                 .let { if (tv) it.onKeyEvent { e -> e.type == KeyEventType.KeyDown && remote(e.key) }.focusRequester(videoFocus).focusable() else it }
@@ -753,17 +773,28 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
         SponsorPill(app, lifted = shown || st.ended || !st.playing)
         if (!touch && !tv) PlayerRightClickMenu(app, menuAt, { menuAt = null; poke++ }, { app.playback.keysHelp = true })
         if (app.playback.keysHelp && fullscreen == app.fullscreen) AppDirection { KeysDialog { app.playback.keysHelp = false } }
-        if (zoomNote > 0) {
+        // Live zoom badge (1.0x – 5.0x) while pinching or zoomed in, tap to reset to 1x
+        if (zoomNote > 0 || pbz.zoomScale > 1.05f) {
             var showNote by remember { mutableStateOf(false) }
-            LaunchedEffect(zoomNote) { showNote = true; delay(1200); showNote = false }
-            androidx.compose.animation.AnimatedVisibility(showNote, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.MEDIUM)), modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp)) {
+            LaunchedEffect(zoomNote, pinching) {
+                showNote = true
+                if (!pinching) { delay(1200); showNote = false }
+            }
+            val visible = showNote || pinching || pbz.zoomScale > 1.05f
+            androidx.compose.animation.AnimatedVisibility(visible, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.MEDIUM)), modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp)) {
+                val t = (pbz.zoomScale * 10f).toInt()
+                val text = if (pbz.zoomScale > 1.05f) "${t / 10}.${t % 10}x · ${tr("Reset")}" else zoomLabel.ifEmpty { "1.0x" }
                 Text(
-                    tr(zoomLabel.ifEmpty { if (pbz.fillScreen) "Zoomed to fill" else "Original size" }),
+                    text,
                     color = Color.White,
                     style = MaterialTheme.typography.labelLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
                     modifier = Modifier.clip(Round(50))
                         .background(Color(0x8A000000))
                         .border(0.8.dp, Color.White.copy(alpha = 0.28f), Round(50))
+                        .clickable(enabled = pbz.zoomScale > 1.05f) {
+                            pbz.zoomScale = 1f; pbz.zoomPanX = 0f; pbz.zoomPanY = 0f
+                            zoomLabel = "1.0x"; zoomNote++
+                        }
                         .padding(horizontal = 16.dp, vertical = 7.dp),
                 )
             }
