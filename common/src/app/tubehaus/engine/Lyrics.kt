@@ -21,17 +21,18 @@ object Lyrics {
         cache[s.id]?.let { return it }
         if (missing[s.id] == true) return null
         // YouTube Music's own first: asked for by video id, so they can't belong to another song.
-        // Its plain text (no times) only if LRCLIB has nothing better
+        // Its plain text (no times) only if LRCLIB has nothing better; fallback to lyrics.ovh if needed.
         val yt = youTube(s.id)
         if (yt != null && yt.synced) { cache[s.id] = yt; return yt }
         lrclib(s)?.let { if (it.synced || yt == null) { cache[s.id] = it; return it } }
         if (yt != null) { cache[s.id] = yt; return yt }
+        lyricsOvh(s)?.let { cache[s.id] = it; return it }
         return null
     }
 
     private suspend fun lrclib(s: Song): Found? {
         var failed = false
-        for (q in queries(s.title, s.artist).take(3)) {
+        for (q in queries(s.title, s.artist).take(6)) {
             val list = try {
                 parse(Net.get("https://lrclib.net/api/search?q=" + urlEncode(q), HEADERS)).arr
             } catch (e: Exception) { failed = true; break }
@@ -49,6 +50,23 @@ object Lyrics {
         if (!failed) missing[s.id] = true
         return null
     }
+
+    /** Fallback plain lyrics provider (api.lyrics.ovh) when YouTube Music and LRCLIB miss. */
+    private suspend fun lyricsOvh(s: Song): Found? = runCatching {
+        val artistClean = clean(s.artist.removeSuffix(" - Topic").replace(Regex("(?i)vevo|official|\\bchannel\\b|\\(.*?\\)|\\[.*?]"), " "))
+        val titleClean = clean(
+            s.title
+                .replace(Regex("^[^:]{2,25}:\\s*"), "") // strip movie/album prefix like "KING: Tu Mil Jaaye"
+                .replace(Regex("(?i)\\b(official|music video|full video|lyrical|lyrics?( video)?|audio|visualizer|hd|4k)\\b"), " ")
+                .replace(Regex("[\\[【(（].*?[\\]】)）]"), " "),
+        )
+        if (artistClean.isBlank() || titleClean.isBlank()) return null
+        val url = "https://api.lyrics.ovh/v1/" + urlEncode(artistClean) + "/" + urlEncode(titleClean)
+        val raw = parse(Net.get(url, HEADERS)).at("lyrics").str?.trim().orEmpty()
+        if (raw.length < 20) return null
+        val lines = raw.lines().map { Line(0, it.trim()) }
+        if (lines.none { it.text.isNotEmpty() }) null else Found(lines, false)
+    }.getOrNull()
 
     /**
      * YouTube Music's lyrics for [videoId], as Flow (Flow-Tube/Flow) found them: the lyrics tab of
@@ -111,7 +129,9 @@ object Lyrics {
         if (artistFromTitle == null) Regex("^(.+?)\\s+[-_–]\\s+(.+)$").find(t.trim())?.let { m ->
             artistFromTitle = m.groupValues[1].trim(); t = m.groupValues[2]
         }
-        t = t.replace(Regex("(?i)\\b(official|music video|m/?v|lyrics?( video)?|audio|visualizer|performance video|live clip)\\b"), " ")
+        // Also strip "Movie/Album: Song" prefix (common in Hindi/Bollywood music videos)
+        t = t.replace(Regex("^[^:]{2,25}:\\s*"), " ")
+        t = t.replace(Regex("(?i)\\b(official|full video|music video|m/?v|lyrical|lyrics?( video)?|audio|visualizer|performance video|live clip|hd|4k)\\b"), " ")
         val main = clean(t.replace(Regex("\\(.*?\\)+|（.*?）"), " "))
         val inner = Regex("\\(([^()]+)\\)").findAll(t).map { clean(it.groupValues[1]) }
             .firstOrNull { it.isNotEmpty() && !Regex("(?i)^(feat|ft|prod|with|from|ost)\\b").containsMatchIn(it) }

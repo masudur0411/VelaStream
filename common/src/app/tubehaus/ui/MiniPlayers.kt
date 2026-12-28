@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -202,10 +203,18 @@ internal fun MiniPlayer(app: AppState) {
                 },
             )
         }
-        // a card floating over the tabs, as the video's mini player; a song's in its cover's colour.
-        // The YouTube design: flat and full width, resting on the tab bar as in YouTube's app
-        .let { m -> if (ytMini) m else m.padding(start = 8.dp, end = 8.dp, bottom = 6.dp).shadow(8.dp, Round(20.dp)).clip(Round(20.dp)) }
-        .background(if (song != null) tone else if (ytMini) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        // Floating rounded Liquid Glass pill matching PhoneBar (always floating above the tab bar)
+        .padding(start = BAR_SIDE, end = BAR_SIDE, bottom = 6.dp)
+        .shadow(14.dp, Round(26.dp), ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.28f))
+        .clip(Round(26.dp))
+        .background(if (song != null) tone.copy(alpha = 0.86f) else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.84f))
+        .border(
+            width = 0.9.dp,
+            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.48f), Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.26f)),
+            ),
+            shape = Round(26.dp),
+        )) {
       CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides (if (song != null) Color.White else androidx.compose.material3.LocalContentColor.current)) {
         Row(
             Modifier.fillMaxWidth().tvClickable(Round(0.dp)) { if (song != null) app.go(Screen.NowPlaying) else app.go(Screen.Watch(v.id)) }.padding(end = 4.dp),
