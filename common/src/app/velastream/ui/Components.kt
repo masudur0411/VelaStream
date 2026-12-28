@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import kotlinx.coroutines.withTimeoutOrNull
@@ -216,26 +217,26 @@ fun GlassDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    offset: androidx.compose.ui.unit.DpOffset = androidx.compose.ui.unit.DpOffset(0.dp, 4.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+    offset: androidx.compose.ui.unit.DpOffset = androidx.compose.ui.unit.DpOffset(0.dp, 8.dp),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     androidx.compose.material3.DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.heightIn(max = 420.dp),
         offset = offset,
         shape = Round(20.dp),
         containerColor = containerColor,
-        shadowElevation = 16.dp,
+        shadowElevation = 18.dp,
         tonalElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
-            width = 0.9.dp,
+            width = 1.dp,
             brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(
-                    Color.White.copy(alpha = 0.52f),
-                    Color.White.copy(alpha = 0.14f),
-                    Color.White.copy(alpha = 0.24f),
+                    Color.White.copy(alpha = 0.55f),
+                    Color.White.copy(alpha = 0.16f),
+                    Color.White.copy(alpha = 0.28f),
                 ),
             ),
         ),

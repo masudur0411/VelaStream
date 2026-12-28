@@ -382,7 +382,8 @@ internal fun methodName(m: String): String = when (m) {
 fun autoLabel(app: AppState): String {
     val set = app.store.settings.value
     val cap = set.maxHeight
-    return if (cap > 0) tr("Auto") + " · " + tr("up to {q}").replace("{q}", "${cap}p") else tr("Auto")
+    val q = when (cap) { 4320 -> "8K"; 2160 -> "4K"; 1440 -> "2K"; else -> "${cap}p" }
+    return if (cap > 0) tr("Auto") + " · " + tr("up to {q}").replace("{q}", q) else tr("Auto")
 }
 
 // ---------------------------------------------------------------------- the mouse's right button

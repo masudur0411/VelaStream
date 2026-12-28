@@ -283,11 +283,19 @@ fun RegionPicker(app: AppState, changed: () -> Unit) {
         GlassDropdownMenu(open, onDismissRequest = { open = false }) {
             val common = listOf("US", "GB", "CA", "AU", "IN", "DE", "FR", "ES", "IT", "NL", "TR", "BR", "MX", "JP", "KR", "ID")
             DropdownMenuItem(text = { Text(tr("This device") + " (" + app.platform.deviceRegion().uppercase() + ")") }, onClick = {
-                open = false; app.store.settings.update { it.copy(region = "") }; changed()
+                open = false
+                app.store.settings.update { it.copy(region = "") }
+                app.useLanguage(app.store.settings.value)
+                changed()
             })
             for (c in common) DropdownMenuItem(
                 text = { Text(Sys.countryName(c, InnerTube.hl) + "  ·  " + c) },
-                onClick = { open = false; app.store.settings.update { it.copy(region = c) }; changed() },
+                onClick = {
+                    open = false
+                    app.store.settings.update { it.copy(region = c) }
+                    app.useLanguage(app.store.settings.value)
+                    changed()
+                },
             )
             DropdownMenuItem(text = { Text(tr("Other...")) }, onClick = { open = false; app.go(Screen.Settings) })
         }
