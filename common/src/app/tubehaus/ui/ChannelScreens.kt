@@ -486,7 +486,7 @@ private fun ChannelAboutSheet(app: AppState, h: ChannelPage, onClose: () -> Unit
                         LinkedText(desc, app, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, Round(12.dp)).padding(14.dp))
                     }
                 }
-                if (info == null && h.aboutToken != null && !failed) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 32.dp, color = MaterialTheme.colorScheme.onSurface) }
+                if (info == null && h.aboutToken != null && !failed) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { MasudProgressRing(progress = null, size = 32.dp, color = MaterialTheme.colorScheme.onSurface) }
                 if (failed) Text(tr("Couldn't load the channel's details"), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
             }
             val a = info

@@ -99,7 +99,7 @@ internal fun Toggle(title: String, sub: String, on: Boolean, enabled: Boolean = 
             uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
             uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
             uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-        )) else ui.feice.mochi.basic.MochiSwitch(
+        )) else MasudSwitch(
             checked = on,
             onCheckedChange = null,
             enabled = enabled,

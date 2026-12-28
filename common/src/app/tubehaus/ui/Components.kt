@@ -71,9 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.tubehaus.engine.Video
 import kotlinx.coroutines.launch
-import ui.feice.mochi.effect.elastic.mochiPressDeform
-import ui.feice.mochi.effect.glow.mochiPressGlow
-import ui.feice.mochi.effect.glow.rememberMochiGlowState
 
 /**
  * TV: the remote moves a focus from card to card, and the selected one has to show from across
@@ -120,10 +117,10 @@ fun Modifier.tvClickable(shape: Shape = Round(12.dp), onLongClick: (() -> Unit)?
             if (pressed && onLongClick != null && Moving.extras) { kotlinx.coroutines.delay(260); held = true }
         }
         val lift by animateFloatAsState(if (held && pressed) 1f else 0f, spring(0.6f, Spring.StiffnessMediumLow), label = "lift")
-        val mochiGlow = rememberMochiGlowState()
+        val masudGlow = rememberMasudGlowState()
         return this
-            .mochiPressDeform(scale = sink)
-            .mochiPressGlow(mochiGlow, shape)
+            .masudPressDeform(scale = sink)
+            .masudPressGlow(masudGlow, shape)
             .graphicsLayer {
                 val k = 1f + (1.03f - 1f) * lift
                 scaleX = k; scaleY = k

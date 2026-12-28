@@ -122,7 +122,7 @@ fun SoundDialog(app: AppState, close: () -> Unit) {
                 SOUND_BANDS.forEachIndexed { i, hz ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium)
-                        ui.feice.mochi.basic.MochiSlider(
+                        MasudSlider(
                             value = gains[i],
                             valueRange = -12f..12f,
                             steps = 23,
@@ -137,7 +137,7 @@ fun SoundDialog(app: AppState, close: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(tr("Stereo width") + " · " + (if (s.soundWidth == 0) tr("Mono") else "${s.soundWidth}%"), style = MaterialTheme.typography.titleSmall)
                 Text(tr("0 is mono, 100 as recorded, more is wider"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ui.feice.mochi.basic.MochiSlider(
+                MasudSlider(
                     value = s.soundWidth.toFloat(),
                     onValueChange = { w -> set { it.copy(soundWidth = (kotlin.math.round(w / 10) * 10).toInt()) } },
                     valueRange = 0f..200f,
@@ -153,7 +153,7 @@ fun SoundDialog(app: AppState, close: () -> Unit) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
                 ) {
-                    ui.feice.mochi.basic.MochiSlider(
+                    MasudSlider(
                         value = s.soundBalance.toFloat(),
                         onValueChange = { w -> set { it.copy(soundBalance = (kotlin.math.round(w / 10) * 10).toInt()) } },
                         valueRange = -100f..100f,
@@ -182,6 +182,6 @@ private fun Switchy(title: String, sub: String, on: Boolean, enabled: Boolean, s
             Text(title, style = MaterialTheme.typography.titleSmall)
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        ui.feice.mochi.basic.MochiSwitch(checked = on, onCheckedChange = null, enabled = enabled)
+        MasudSwitch(checked = on, onCheckedChange = null, enabled = enabled)
     }
 }

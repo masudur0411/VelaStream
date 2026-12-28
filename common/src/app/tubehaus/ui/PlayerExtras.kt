@@ -185,7 +185,7 @@ private fun Knob(label: String, value: Int, range: IntRange, onChange: (Int) -> 
             Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text(if (value > 0 && range.first < 0) "+$value" else "$value", style = MaterialTheme.typography.bodySmall)
         }
-        ui.feice.mochi.basic.MochiSlider(
+        MasudSlider(
             value = value.toFloat(),
             onValueChange = { v -> val n = (kotlin.math.round(v / 5) * 5).toInt(); if (n != value) onChange(n) },
             valueRange = range.first.toFloat()..range.last.toFloat(),

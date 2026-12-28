@@ -77,7 +77,7 @@ import kotlinx.coroutines.sync.withLock
 
 @Composable
 fun Busy(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 36.dp, strokeWidth = 3.5.dp, color = MaterialTheme.colorScheme.onSurface) }
+    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { MasudProgressRing(progress = null, size = 36.dp, strokeWidth = 3.5.dp, color = MaterialTheme.colorScheme.onSurface) }
 }
 
 @Composable

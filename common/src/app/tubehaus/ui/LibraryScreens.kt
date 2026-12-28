@@ -351,7 +351,7 @@ fun ManageSubsScreen(app: AppState) {
                     Text(tr("Only my groups in Subscriptions"), style = MaterialTheme.typography.bodyLarge)
                     Text(tr("With subscription groups: no \"All\" tab, just the groups"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                ui.feice.mochi.basic.MochiSwitch(checked = set.subsHideAll, onCheckedChange = { b -> app.store.settings.update { it.copy(subsHideAll = b) } })
+                MasudSwitch(checked = set.subsHideAll, onCheckedChange = { b -> app.store.settings.update { it.copy(subsHideAll = b) } })
             }
         }
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline) }

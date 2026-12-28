@@ -114,18 +114,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ui.feice.mochi.effect.elastic.mochiPressDeform
-import ui.feice.mochi.effect.glass.MochiBackdrop
-import ui.feice.mochi.effect.glass.MochiGlassSurface
-import ui.feice.mochi.effect.glass.mochiBackdropSource
-import ui.feice.mochi.effect.glass.rememberMochiBackdrop
-import ui.feice.mochi.effect.glow.mochiPressGlow
-import ui.feice.mochi.effect.glow.rememberMochiGlowState
-import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
-import ui.feice.mochi.theme.ColorSchemeMode
-import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.theme.ThemeController
-import ui.feice.mochi.theme.mochiGlassMaterials
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.disk.DiskCache
@@ -158,18 +146,18 @@ fun App(app: AppState) {
             .build()
     }
     key(lang, settings.tvMode) {
-        val mochiController = remember(settings.dark, settings.nightTheme) {
-            ThemeController(
+        val masudController = remember(settings.dark, settings.nightTheme) {
+            MasudThemeController(
                 colorSchemeMode = when (settings.dark) {
-                    2 -> ColorSchemeMode.Dark
-                    1 -> ColorSchemeMode.Light
-                    else -> ColorSchemeMode.System
+                    2 -> MasudColorSchemeMode.Dark
+                    1 -> MasudColorSchemeMode.Light
+                    else -> MasudColorSchemeMode.System
                 },
                 keyColor = Color(0xFF8E8E93),
                 pureBlackDark = settings.nightTheme == 1,
             )
         }
-        MochiTheme(controller = mochiController, materials = mochiGlassMaterials()) {
+        MasudTheme(controller = masudController, materials = masudGlassMaterials()) {
         TubeTheme(settings.dark, app.platform::wallpaperColors, app.platform.font, look = if (app.platform.tv) 0 else when (settings.look) { 0 -> 0; 4 -> 4; else -> 3 }, night = settings.nightTheme, corners = settings.corners) {
             val bg = MaterialTheme.colorScheme.background
             LaunchedEffect(bg) { app.platform.titleBar(bg) }
@@ -223,7 +211,7 @@ fun App(app: AppState) {
                             LocalDensity provides if (tv && settings.textScale < 1f) Density(d.density * settings.textScale, d.fontScale)
                                 else Density(d.density, d.fontScale * settings.textScale),
                         ) {
-                            ProvideMochiOverscroll {
+                            ProvideMasudOverscroll {
                                 BetaGate { when {
                                     settings.lang.isEmpty() -> LanguagePicker(app)
                                     !settings.welcomed && app.store.lib.value.subs.isEmpty() -> Welcome(app)
@@ -467,7 +455,7 @@ internal fun Shell(app: AppState) {
             } else edge.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 500f))
         }
     }
-    val glassBackdrop = rememberMochiBackdrop(MaterialTheme.colorScheme.background)
+    val glassBackdrop = rememberMasudBackdrop(MaterialTheme.colorScheme.background)
     Box(Modifier.fillMaxSize().onSizeChanged { shellWidth = with(dens) { it.width.toDp() } }) {
     Scaffold(
         topBar = { if (showTop) Box(Modifier.clipToBounds().layout { m, c ->
@@ -479,7 +467,7 @@ internal fun Shell(app: AppState) {
         snackbarHost = { ToastHost(app.snackbar) },
     ) { pad ->
         // Content extends behind the floating Liquid Glass tab bar so thumbnails blur & refract underneath it.
-        Row(Modifier.fillMaxSize().mochiBackdropSource(glassBackdrop).padding(top = pad.calculateTopPadding()).let { if (autoHide && cur !is Screen.Shorts) it.nestedScroll(navScroll).nestedScroll(topScroll.nestedScrollConnection) else it }) {
+        Row(Modifier.fillMaxSize().masudBackdropSource(glassBackdrop).padding(top = pad.calculateTopPadding()).let { if (autoHide && cur !is Screen.Shorts) it.nestedScroll(navScroll).nestedScroll(topScroll.nestedScrollConnection) else it }) {
             // tablets: the side rail steps aside while watching, so the video gets the room
             if (guideShown) DeskGuide(app, cur, root, tabs(app, phone = false))
             else if (railShown) AnimatedVisibility(navShown || !autoHide, enter = expandHorizontally(), exit = shrinkHorizontally()) {
@@ -691,7 +679,7 @@ internal val BAR_SIDE = 12.dp
 internal val BAR_R = 31.dp
 
 @Composable
-private fun PhoneBar(app: AppState, root: Screen?, backdrop: MochiBackdrop? = null) {
+private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = null) {
     val c = MaterialTheme.colorScheme
     val sub = subTabs(app, root)
     // the page of the opened-up tab that is in front (the tab itself when nothing is on top of it)
@@ -710,7 +698,7 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MochiBackdrop? = nu
         else if (m3) Modifier.fillMaxWidth().background(c.surfaceContainer).windowInsetsPadding(NavigationBarDefaults.windowInsets)
         else Modifier.fillMaxWidth().windowInsetsPadding(NavigationBarDefaults.windowInsets).padding(start = BAR_SIDE, end = BAR_SIDE, top = 4.dp, bottom = 8.dp)) {
         CompositionLocalProvider(LocalM3Bar provides m3, LocalYtBar provides yt) {
-        MochiGlassSurface(
+        MasudGlassSurface(
             modifier = Modifier.fillMaxWidth().height(if (apple) 58.dp else 64.dp)
                 .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.24f))
                 .border(
@@ -789,12 +777,12 @@ private fun androidx.compose.foundation.layout.RowScope.BarTab(t: Tab, sel: Bool
     val m3 = LocalM3Bar.current
     val yt = LocalYtBar.current
     val pillInk = if (m3) c.secondaryContainer else c.primaryContainer
-    val mochiGlow = rememberMochiGlowState()
+    val masudGlow = rememberMasudGlowState()
     val pillShape = Round(16.dp)
     Column(
         Modifier.weight(1f).fillMaxHeight()
-            .mochiPressDeform(scale = 0.90f)
-            .mochiPressGlow(mochiGlow, pillShape)
+            .masudPressDeform(scale = 0.90f)
+            .masudPressGlow(masudGlow, pillShape)
             .selectable(sel, interactionSource = touch, indication = null, role = Role.Tab, onClick = {
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onClick()
             }),
@@ -846,12 +834,12 @@ private fun androidx.compose.foundation.layout.RowScope.BarTab(t: Tab, sel: Bool
 /** A quieter item at the bottom of the side menu (Resume, Settings): a smaller icon and label */
 @Composable
 private fun SmallRailItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    val mochiGlow = rememberMochiGlowState()
+    val masudGlow = rememberMasudGlowState()
     val shape = Round(14.dp)
     Column(
         Modifier.width(72.dp)
-            .mochiPressDeform(scale = 0.90f)
-            .mochiPressGlow(mochiGlow, shape)
+            .masudPressDeform(scale = 0.90f)
+            .masudPressGlow(masudGlow, shape)
             .clip(shape)
             .let { m ->
                 if (selected) m.background(

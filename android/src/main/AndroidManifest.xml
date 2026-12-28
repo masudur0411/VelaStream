@@ -57,7 +57,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="${appLabel}"
         android:supportsRtl="true"
-        android:theme="@style/Theme.TubeHaus">
+        android:theme="@style/Theme.VelaStream">
         <meta-data android:name="tubehaus.sabrOnly" android:value="${sabrOnly}" />
 
         <activity

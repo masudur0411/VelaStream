@@ -146,7 +146,7 @@ fun SearchScreen(app: AppState, initial: String) {
                 while (text.isEmpty() && past.isNotEmpty()) { kotlinx.coroutines.delay(3200); turn = (turn + 1) % (past.size + 1) }
             }
             val hint = if (turn == 0 || turn > past.size) tr("Search YouTube") else "\u201C" + past[turn - 1] + "\u201D"
-            ui.feice.mochi.basic.MochiSearchBar(
+            MasudSearchBar(
                 query = text,
                 onQueryChange = { text = it; if (it.isEmpty()) runCatching { focus.requestFocus() } },
                 modifier = Modifier.weight(1f).padding(end = 8.dp).focusRequester(focus),

@@ -148,7 +148,7 @@ internal fun Comments(app: AppState, token: String, info: Details? = app.playbac
         if (pager.next != null) item("more") {
             // reaching the end asks for the next page (again after a page that brought nothing new)
             LaunchedEffect(pager.items.size, pager.next) { pager.loadMore() }
-            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface) }
+            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { MasudProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface) }
         } else if (pager.failed != null) item("retry") {
             // a page that didn't load doesn't end the comments: scrolled to the end, it's asked for again by itself,
             // a little later each time (no button to press)
@@ -160,7 +160,7 @@ internal fun Comments(app: AppState, token: String, info: Details? = app.playbac
                 pager.retry()
             }
             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                if (tries < 6) ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface)
+                if (tries < 6) MasudProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface)
                 else Text(tr("Couldn't load this"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -172,7 +172,7 @@ internal fun Comments(app: AppState, token: String, info: Details? = app.playbac
                 kotlinx.coroutines.delay(1000L shl tries); tries++; pager.load()
             }
             if (tries >= 5) Empty(tr("Couldn't load this"))
-            else Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface) }
+            else Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { MasudProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface) }
         }
     }
 }
@@ -220,7 +220,7 @@ internal fun LazyListScope.related(app: AppState, big: Boolean, thumb: Dp = 200.
     // reaching the end asks for the next page: on the app's scope, so scrolling away doesn't end the list
     if (pages?.next != null) item("relatedmore") {
         LaunchedEffect(pages.items.size, pages.next) { app.scope.launch { pages.loadMore() } }
-        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface) }
+        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { MasudProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface) }
     }
 }
 

@@ -79,7 +79,7 @@ val UNDER_PARTS = listOf(
     "description" to "Description",
 )
 
-const val VERSION = "0.0.13"
+const val VERSION = "0.0.14"
 
 /** Settings' categories, as cards on its first page: key, icon, title, what is inside */
 private class Cat(val key: String, val icon: Symbol, val title: String, val sub: String)
@@ -132,7 +132,7 @@ private fun TvSettingsScreen(app: AppState) {
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     Narrow {
         Column(Modifier.fillMaxSize()) {
-            ui.feice.mochi.basic.MochiSearchBar(
+            MasudSearchBar(
                 query = q,
                 onQueryChange = { q = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).tvField(),

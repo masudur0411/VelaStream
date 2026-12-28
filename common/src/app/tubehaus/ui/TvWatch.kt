@@ -293,7 +293,7 @@ fun TvWatch(app: AppState) {
                 .focusable(),
         )
         if (st.buffering || (pb.video != null && pb.stream == null && pb.error == null)) {
-            ui.feice.mochi.basic.MochiProgressRing(progress = null, modifier = Modifier.align(Alignment.Center), size = 56.dp, color = Color.White, strokeWidth = 4.dp)
+            MasudProgressRing(progress = null, modifier = Modifier.align(Alignment.Center), size = 56.dp, color = Color.White, strokeWidth = 4.dp)
         }
         SponsorPill(app, lifted = shown)
 

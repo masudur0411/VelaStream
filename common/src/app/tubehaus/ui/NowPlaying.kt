@@ -743,7 +743,7 @@ private fun SongSaveButton(app: AppState, s: Song) {
     val p = app.offline.progress[s.id]
     when {
         p != null -> IconButton(onClick = { app.offline.cancel(s.id) }) {
-            ui.feice.mochi.basic.MochiProgressRing(progress = p, size = 22.dp, strokeWidth = 2.5.dp, color = LocalContentColor.current)
+            MasudProgressRing(progress = p, size = 22.dp, strokeWidth = 2.5.dp, color = LocalContentColor.current)
         }
         saved -> IconButton(onClick = { dropSong(app, s.id); app.toast(tr("Removed from downloads")) }) { Icon(Sym.DownloadDone.fill, tr("Remove download")) }
         else -> IconButton(onClick = { saveSong(app, s) }) { Icon(Sym.Download.outline, tr("Save song for offline")) }
@@ -794,7 +794,7 @@ private fun BigPlay(app: AppState, size: androidx.compose.ui.unit.Dp) {
     Box(Modifier.size(size).graphicsLayer { scaleX = dip; scaleY = dip }.clip(CircleShape).background(c.onBackground)
         .clickable(interactionSource = press, indication = androidx.compose.material3.ripple()) { if (st.playing) app.player.pause() else app.player.play() }, contentAlignment = Alignment.Center) {
         // also while the song is still being asked for (before the player has it, #491)
-        if ((st.buffering || app.playback.loading) && !st.playing) ui.feice.mochi.basic.MochiProgressRing(progress = null, size = size * 0.4f, color = c.background, strokeWidth = 3.dp)
+        if ((st.buffering || app.playback.loading) && !st.playing) MasudProgressRing(progress = null, size = size * 0.4f, color = c.background, strokeWidth = 3.dp)
         else Icon(if (st.playing) Sym.Pause.fill else Sym.PlayArrow.fill, tr(if (st.playing) "Pause" else "Play"), Modifier.size(size * 0.52f), tint = c.background)
     }
 }
