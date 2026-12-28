@@ -1,5 +1,5 @@
 {
-  "_comment": "Read by the TubeHaus apps once a day (common/src/app/tubehaus/engine/Remote.kt): the InnerTube clients asked for video streams, in order. Update the versions here when YouTube retires one; installed apps pick it up without a new release.",
+  "_comment": "Read by the VelaStream apps once a day (common/src/app/velastream/engine/Remote.kt): the InnerTube clients asked for video streams, in order. Update the versions here when YouTube retires one; installed apps pick it up without a new release.",
   "web": {
     "chrome": "160",
     "year": "2026",

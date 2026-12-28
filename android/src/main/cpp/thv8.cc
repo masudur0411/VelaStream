@@ -1,4 +1,4 @@
-// V8 for the app's SABR engine (app.tubehaus.android.V8Runtime): one isolate and context per runtime, every call
+// V8 for the app's SABR engine (app.velastream.android.V8Runtime): one isolate and context per runtime, every call
 // on the runtime's one thread. Host functions: __h(name, ...args) calls V8Runtime.call, __ha(name, ...args) returns
 // a promise that V8Runtime settles later (settle). Values: string, number, boolean, null, Uint8Array <-> byte[].
 #include <jni.h>
@@ -193,14 +193,14 @@ JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
   mBooleanNew = e->GetMethodID(cBoolean, "<init>", "(Z)V");
   mNumberDouble = e->GetMethodID(cNumber, "doubleValue", "()D");
   mBooleanValue = e->GetMethodID(cBoolean, "booleanValue", "()Z");
-  jclass rt = e->FindClass("app/tubehaus/android/V8Runtime");
+  jclass rt = e->FindClass("app/velastream/android/V8Runtime");
   mCall = e->GetMethodID(rt, "call", "(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;");
   mCallAsync = e->GetMethodID(rt, "callAsync", "(ILjava/lang/String;[Ljava/lang/Object;)V");
   mSettled = e->GetMethodID(rt, "settled", "(ILjava/lang/String;)V");
   return JNI_VERSION_1_6;
 }
 
-JNIEXPORT jlong JNICALL Java_app_tubehaus_android_V8Runtime_create(JNIEnv* e, jobject self, jlong heapMb) {
+JNIEXPORT jlong JNICALL Java_app_velastream_android_V8Runtime_create(JNIEnv* e, jobject self, jlong heapMb) {
   std::call_once(gInit, [] {
     v8::V8::SetFlagsFromString("--single-threaded-gc --no-expose-wasm");
     gPlatform = v8::platform::NewDefaultPlatform(1);
@@ -231,7 +231,7 @@ JNIEXPORT jlong JNICALL Java_app_tubehaus_android_V8Runtime_create(JNIEnv* e, jo
   return reinterpret_cast<jlong>(g);
 }
 
-JNIEXPORT jobject JNICALL Java_app_tubehaus_android_V8Runtime_eval(JNIEnv* e, jobject, jlong ptr, jstring code, jstring name) {
+JNIEXPORT jobject JNICALL Java_app_velastream_android_V8Runtime_eval(JNIEnv* e, jobject, jlong ptr, jstring code, jstring name) {
   auto* g = reinterpret_cast<Engine*>(ptr);
   v8::Isolate::Scope is(g->iso);
   v8::HandleScope hs(g->iso);
@@ -247,7 +247,7 @@ JNIEXPORT jobject JNICALL Java_app_tubehaus_android_V8Runtime_eval(JNIEnv* e, jo
   return toJava(e, g->iso, r);
 }
 
-JNIEXPORT void JNICALL Java_app_tubehaus_android_V8Runtime_settle(JNIEnv* e, jobject, jlong ptr, jint id, jobject value, jstring error) {
+JNIEXPORT void JNICALL Java_app_velastream_android_V8Runtime_settle(JNIEnv* e, jobject, jlong ptr, jint id, jobject value, jstring error) {
   auto* g = reinterpret_cast<Engine*>(ptr);
   v8::Isolate::Scope is(g->iso);
   v8::HandleScope hs(g->iso);
@@ -262,7 +262,7 @@ JNIEXPORT void JNICALL Java_app_tubehaus_android_V8Runtime_settle(JNIEnv* e, job
   g->iso->PerformMicrotaskCheckpoint();
 }
 
-JNIEXPORT void JNICALL Java_app_tubehaus_android_V8Runtime_destroy(JNIEnv* e, jobject, jlong ptr) {
+JNIEXPORT void JNICALL Java_app_velastream_android_V8Runtime_destroy(JNIEnv* e, jobject, jlong ptr) {
   auto* g = reinterpret_cast<Engine*>(ptr);
   {
     v8::Isolate::Scope is(g->iso);

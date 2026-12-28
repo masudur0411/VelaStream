@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "velastream"
-include(":android")
+include(":masud-ui", ":android")

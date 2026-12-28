@@ -10,7 +10,7 @@ val appVersionCode = providers.gradleProperty("app.versionCode").get().toInt()
 val okHttpVersion = providers.gradleProperty("okhttp.version").get()
 
 android {
-    namespace = "app.tubehaus.android"
+    namespace = "app.velastream.android"
     compileSdk = 36
 
     defaultConfig {
@@ -108,9 +108,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.webkit:webkit:1.14.0")
 
-    // Masud UI: elastic press deform, press glow, rubber-band overscroll, gel switches/sliders & Liquid Glass
-    implementation("io.github.feice11:mochi-compose:0.8.1")
-    implementation("io.github.feice11:mochi-icons:0.8.1")
+    // Masud UI: local vendored library (zero external UI brand names)
+    implementation(project(":masud-ui"))
 
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.11.1")

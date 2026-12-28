@@ -17,7 +17,7 @@ hs_err_pid*.log
 desktop/icon.icns
 
 # made by XcodeGen in CI (ios/app/project.yml)
-ios/app/TubeHaus.xcodeproj/
+ios/app/VelaStream.xcodeproj/
 
 # the app CI puts next to the Flatpak manifest
 packaging/flatpak/app/
