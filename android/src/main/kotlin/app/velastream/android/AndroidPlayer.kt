@@ -460,7 +460,7 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
         val audio = Dash.audioFor(s.audio, o.audioQuality).ifEmpty { s.audio }.filter { it.audioDefault }.ifEmpty { s.audio }.maxByOrNull { it.bitrate }
         val order = if (o.codec.isNotEmpty()) listOf(o.codec) + codecs else codecs
         val family = order.firstOrNull { c -> s.video.any { it.codecFamily == c && it.indexRange != null } }
-        val cap = minOf(o.maxHeight, maxOf(720, minOf(screen.x, screen.y)))
+        val cap = o.maxHeight
         // the player's first pick isn't known ahead (it goes by the connection): the two it is most likely to start on
         val pics = s.video.filter { it.codecFamily == family && it.indexRange != null && it.height <= cap }
             .sortedByDescending { it.height }.take(2)
@@ -547,8 +547,8 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
 
     private fun sabrVideo(s: Stream): Format? {
         val usable = sabrPictures(s)
-        // automatic: the most the settings allow, but not past this screen (no other quality to change to on the way)
-        val auto = if (tv || chosen(opts.maxHeight)) opts.maxHeight else minOf(opts.maxHeight, maxOf(720, minOf(screen.x, screen.y)))
+        // automatic: allow the highest resolution requested (including Best available / 2K / 4K / 8K) without capping to screen size
+        val auto = opts.maxHeight
         val limit = if (sabrHeight > 0) sabrHeight else auto
         return usable.filter { it.height <= limit }.maxWithOrNull(compareBy<Format>({ it.height }, { it.fps }, { it.bitrate }))
             ?: usable.minByOrNull { it.height }
@@ -669,7 +669,8 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
     private fun chosen(maxHeight: Int) = maxHeight in 1..100_000
 
     private fun TrackSelectionParameters.Builder.viewport(maxHeight: Int): TrackSelectionParameters.Builder =
-        if (chosen(maxHeight)) clearViewportSizeConstraints() else setViewportSizeToPhysicalDisplaySize(ctx, true)
+        if (chosen(maxHeight) || maxHeight == Int.MAX_VALUE || maxHeight >= 1440) clearViewportSizeConstraints()
+        else setViewportSizeToPhysicalDisplaySize(ctx, true)
 
     override fun setHeight(h: Int) {
         if (sabr != null) { if (h != sabrHeight) { sabrHeight = h; sabrReload() }; return }

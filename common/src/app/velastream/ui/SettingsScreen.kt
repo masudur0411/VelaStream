@@ -79,7 +79,7 @@ val UNDER_PARTS = listOf(
     "description" to "Description",
 )
 
-const val VERSION = "0.0.17"
+const val VERSION = "0.0.18"
 
 /** Settings' categories, as cards on its first page: key, icon, title, what is inside */
 private class Cat(val key: String, val icon: Symbol, val title: String, val sub: String)
@@ -364,8 +364,14 @@ private fun SettingsRows(
     val s by app.store.settings.state.collectAsState()
     fun set(f: (Settings) -> Settings) = app.store.settings.update(f)
     var dialog by remember { mutableStateOf<String?>(null) }
-    val heights = listOf(0, 2160, 1440, 1080, 720, 480, 360, 240, 144)
-    fun hLabel(h: Int) = if (h == 0) tr("Best available") else "${h}p"
+    val heights = listOf(0, 4320, 2160, 1440, 1080, 720, 480, 360, 240, 144)
+    fun hLabel(h: Int) = when (h) {
+        0 -> tr("Best available")
+        4320 -> "8K (4320p)"
+        2160 -> "4K (2160p)"
+        1440 -> "2K (1440p)"
+        else -> "${h}p"
+    }
     val android = app.platform.name == "android"
     val touch = app.platform.touch
     // a phone: no side menu (its pages can't be added to one)
