@@ -191,7 +191,7 @@ fun WatchScreen(app: AppState) {
                             // comments stopped early); a page that failed offers to try again instead of ending them
                             if (cp.next != null) item("cmore") {
                                 LaunchedEffect(cp.items.size, cp.next) { cp.loadMore() }
-                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 24.dp, color = accent) }
+                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { ui.feice.mochi.basic.MochiProgressRing(progress = null, size = 24.dp, color = MaterialTheme.colorScheme.onSurface) }
                             } else if (cp.failed != null) item("cretry") {
                                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                                     TextButton(onClick = { cp.retry() }) { Text(tr("Try again")) }

@@ -848,11 +848,9 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
         val on by remember { state.map { it.playing }.distinctUntilChanged() }.collectAsState(state.value.playing)
         AndroidView(
             factory = { c ->
-                // Android 14+: a SurfaceView, which follows the page's moves and scale there (and is
-                // the lighter one); older: a TextureView, as a SurfaceView would stay put while the
-                // player folds into the mini player
-                val made = if (android.os.Build.VERSION.SDK_INT >= 34) PlayerView(c)
-                    else android.view.LayoutInflater.from(c).inflate(R.layout.player_texture, null) as PlayerView
+                // Always use TextureView so rounded/floating popup playback and Liquid Glass backdrop layers
+                // never punch a solid black hole on Android 14/15/16.
+                val made = android.view.LayoutInflater.from(c).inflate(R.layout.player_texture, null) as PlayerView
                 made.apply {
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     setShowNextButton(false)

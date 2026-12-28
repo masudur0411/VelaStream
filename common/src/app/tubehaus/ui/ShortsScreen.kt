@@ -499,7 +499,7 @@ private fun ShortPage(app: AppState, v: Video, s: Stream?, active: Boolean) {
         val token = d?.commentsToken
         Box(Modifier.fillMaxWidth().fillMaxHeight(0.7f)) {
             when {
-                d == null -> ui.feice.mochi.basic.MochiProgressRing(progress = null, modifier = Modifier.align(Alignment.Center), size = 32.dp, color = accent)
+                d == null -> ui.feice.mochi.basic.MochiProgressRing(progress = null, modifier = Modifier.align(Alignment.Center), size = 32.dp, color = MaterialTheme.colorScheme.onSurface)
                 token == null -> Text(tr("No comments"), Modifier.align(Alignment.Center))
                 else -> CommentsPanel(app, token, d) { comments = false }
             }
