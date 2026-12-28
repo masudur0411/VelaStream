@@ -70,7 +70,7 @@ fun HouseMark(modifier: Modifier = Modifier) {
             drawPath(
                 outer,
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF6366F1), Color(0xFF3B82F6), Color(0xFF22D3EE)),
+                    colors = listOf(Color(0xFFF5F5F7), Color(0xFFD1D1D6), Color(0xFFA1A1A6)),
                     start = Offset(0f, 0f),
                     end = Offset(100f, 100f),
                 ),
@@ -120,16 +120,16 @@ internal fun OpeningIntro(app: AppState) {
     }
     if (gone) return
     val c = MaterialTheme.colorScheme
-    val accent = Color(0xFF6366F1)
+    val accent = Color(0xFFFFFFFF)
     Box(
-        Modifier.fillMaxSize().graphicsLayer { alpha = (1f - zoom.value * 1.25f).coerceIn(0f, 1f) }.background(Color(0xFF0A0D14))
+        Modifier.fillMaxSize().graphicsLayer { alpha = (1f - zoom.value * 1.25f).coerceIn(0f, 1f) }.background(Color(0xFF0B0B0E))
             // nothing under it takes a tap while it shows
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
         contentAlignment = Alignment.Center,
     ) {
         // the soft light behind the mark, swelling as it lands
-        Box(Modifier.size(340.dp).graphicsLayer { val k = 0.5f + 0.7f * glow.value + 2.5f * zoom.value; scaleX = k; scaleY = k; alpha = glow.value * 0.6f }
-            .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.42f), Color(0xFF22D3EE).copy(alpha = 0.16f), Color.Transparent))))
+        Box(Modifier.size(340.dp).graphicsLayer { val k = 0.5f + 0.7f * glow.value + 2.5f * zoom.value; scaleX = k; scaleY = k; alpha = glow.value * 0.45f }
+            .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.24f), Color.White.copy(alpha = 0.06f), Color.Transparent))))
         Row(
             Modifier.graphicsLayer {
                 // centred on the prism alone at first, on the whole name once it is out; then the rush forward

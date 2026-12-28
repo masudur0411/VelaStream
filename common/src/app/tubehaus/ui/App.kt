@@ -108,6 +108,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -164,7 +165,7 @@ fun App(app: AppState) {
                     1 -> ColorSchemeMode.Light
                     else -> ColorSchemeMode.System
                 },
-                keyColor = Color(0xFF6366F1),
+                keyColor = Color(0xFF8E8E93),
                 pureBlackDark = settings.nightTheme == 1,
             )
         }
@@ -711,11 +712,11 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MochiBackdrop? = nu
         CompositionLocalProvider(LocalM3Bar provides m3, LocalYtBar provides yt) {
         MochiGlassSurface(
             modifier = Modifier.fillMaxWidth().height(if (apple) 58.dp else 64.dp)
-                .shadow(18.dp, shape, ambientColor = Color(0xFF6366F1).copy(alpha = 0.24f), spotColor = Color.Black.copy(alpha = 0.35f))
+                .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.24f))
                 .border(
-                    width = 1.dp,
+                    width = 0.9.dp,
                     brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.50f), Color(0xFF22D3EE).copy(alpha = 0.18f), Color.White.copy(alpha = 0.14f)),
+                        listOf(Color.White.copy(alpha = 0.62f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.34f)),
                     ),
                     shape = shape,
                 )
@@ -810,17 +811,15 @@ private fun androidx.compose.foundation.layout.RowScope.BarTab(t: Tab, sel: Bool
                     val sz = androidx.compose.ui.geometry.Size(w, size.height)
                     val cr = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
                     if (pill >= 0.05f && !yt) {
+                        val darkBar = c.background.luminance() < 0.5f
                         drawRoundRect(
-                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(Color(0xFF6366F1).copy(alpha = 0.32f * a), Color(0xFF22D3EE).copy(alpha = 0.28f * a)),
-                                startX = tl.x, endX = tl.x + w,
-                            ),
+                            color = (if (darkBar) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.08f)).copy(alpha = (if (darkBar) 0.16f else 0.08f) * a),
                             topLeft = tl, size = sz, cornerRadius = cr,
                         )
                         drawRoundRect(
-                            color = Color.White.copy(alpha = 0.28f * a),
+                            color = Color.White.copy(alpha = (if (darkBar) 0.28f else 0.55f) * a),
                             topLeft = tl, size = sz, cornerRadius = cr,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx()),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8.dp.toPx()),
                         )
                     } else {
                         drawRoundRect(ink.copy(alpha = a.coerceAtMost(1f) * 0.14f), topLeft = tl, size = sz, cornerRadius = cr)
@@ -856,10 +855,8 @@ private fun SmallRailItem(icon: ImageVector, label: String, selected: Boolean, o
             .clip(shape)
             .let { m ->
                 if (selected) m.background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(Color(0xFF6366F1).copy(alpha = 0.24f), Color(0xFF22D3EE).copy(alpha = 0.20f)),
-                    ),
-                ).border(0.8.dp, Color.White.copy(alpha = 0.22f), shape) else m
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+                ).border(0.8.dp, Color.White.copy(alpha = 0.32f), shape) else m
             }
             .clickable(onClick = onClick)
             .padding(vertical = 7.dp),

@@ -22,32 +22,31 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 
-// VelaStream signature palette: deep obsidian canvas (#0A0D14), electric indigo (#6366F1) and luminous cyan (#22D3EE)
+// VelaStream pure clear Liquid Glass palette: crisp neutral light/dark surfaces with zero harsh tint.
 val Red = Color(0xFFFF0033)
-val Blue = Color(0xFF6366F1)
-/** VelaStream primary brand accent (electric indigo-cyan) */
-val Teal = Color(0xFF22D3EE)
+val Blue = Color(0xFF0A84FF)
+/** Neutral Liquid Glass primary highlight */
+val Teal = Color(0xFFE5E5EA)
 
-/** active tab, switch & focus accent tuned for VelaStream light/dark surfaces */
+/** Active tab, switch & focus accent tuned for neutral Liquid Glass light/dark surfaces */
 val accent: Color
     @Composable @ReadOnlyComposable get() = when {
-        LocalLook.current == 3 -> if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF818CF8) else Color(0xFF4F46E5)
+        LocalLook.current == 3 -> if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
         LocalLook.current == 4 -> YouTubeRed
-        MaterialTheme.colorScheme.background.luminance() < 0.5f -> Teal
-        else -> Color(0xFF4F46E5)
+        MaterialTheme.colorScheme.background.luminance() < 0.5f -> Color(0xFFF2F2F7)
+        else -> Color(0xFF1C1C1E)
     }
 
-/** the blue of links in descriptions, comments and posts: luminous cyan on dark, indigo on light */
+/** Readable blue strictly for links inside descriptions, comments and posts */
 val linkBlue: Color
-    @Composable @ReadOnlyComposable get() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF22D3EE) else Blue
+    @Composable @ReadOnlyComposable get() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF64D2FF) else Blue
 
-/** soft tint behind the open tab and selected section */
+/** Neutral translucent glass pill tint behind active tab and selected section */
 val accentSoft: Color
     @Composable @ReadOnlyComposable get() = when {
-        LocalLook.current == 3 -> if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF6366F1).copy(alpha = 0.22f) else Color(0xFF4F46E5).copy(alpha = 0.12f)
         LocalLook.current == 4 -> YouTubeRed.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.2f else 0.12f)
-        MaterialTheme.colorScheme.background.luminance() < 0.5f -> Color(0xFF6366F1).copy(alpha = 0.22f)
-        else -> Color(0xFF4F46E5).copy(alpha = 0.12f)
+        MaterialTheme.colorScheme.background.luminance() < 0.5f -> Color.White.copy(alpha = 0.14f)
+        else -> Color.Black.copy(alpha = 0.07f)
     }
 
 /** Settings → Design: 0 classic, 3 VelaStream 1.5, 4 YouTube (1 and 2 were the big cards and glass looks, now shown as 3) */
@@ -93,15 +92,15 @@ private val light = lightColorScheme(
 )
 
 private val dark = darkColorScheme(
-    primary = Color(0xFFF3F6FF), onPrimary = Color(0xFF0A0D14),
-    secondary = Color(0xFF22D3EE), onSecondary = Color(0xFF0A0D14),
-    secondaryContainer = Color(0x336366F1), onSecondaryContainer = Color(0xFFF3F6FF),
-    background = Color(0xFF0A0D14), onBackground = Color(0xFFF3F6FF),
-    surface = Color(0xFF0A0D14), onSurface = Color(0xFFF3F6FF),
-    surfaceVariant = Color(0xFF1A2030), onSurfaceVariant = Color(0xFF9AA6BD),
-    surfaceContainerLowest = Color(0xFF07090E), surfaceContainerLow = Color(0xFF101521),
-    surfaceContainer = Color(0xFF141A29), surfaceContainerHigh = Color(0xFF1C2438), surfaceContainerHighest = Color(0xFF25304A),
-    outline = Color(0xFF242D42), outlineVariant = Color(0xFF1E2638), error = Color(0xFFFF4E45),
+    primary = Color(0xFFF5F5F7), onPrimary = Color(0xFF0A0A0C),
+    secondary = Color(0xFFE5E5EA), onSecondary = Color(0xFF0A0A0C),
+    secondaryContainer = Color(0x24FFFFFF), onSecondaryContainer = Color(0xFFF5F5F7),
+    background = Color(0xFF0B0B0E), onBackground = Color(0xFFF5F5F7),
+    surface = Color(0xFF0B0B0E), onSurface = Color(0xFFF5F5F7),
+    surfaceVariant = Color(0xFF1C1C20), onSurfaceVariant = Color(0xFF98989F),
+    surfaceContainerLowest = Color(0xFF060608), surfaceContainerLow = Color(0xFF121215),
+    surfaceContainer = Color(0xFF18181C), surfaceContainerHigh = Color(0xFF222227), surfaceContainerHighest = Color(0xFF2C2C32),
+    outline = Color(0xFF2C2C32), outlineVariant = Color(0xFF232328), error = Color(0xFFFF453A),
 )
 
 /** a design's dark side with pure black behind everything: the pixels of an AMOLED screen switch off, the design's colours stay */

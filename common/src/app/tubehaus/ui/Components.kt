@@ -185,7 +185,7 @@ fun Chip(selected: Boolean, onClick: () -> Unit, label: String, icon: androidx.c
     // YouTube's chips: rounded rectangles (a TV keeps the pills, easier to see from the sofa)
     val tvChip = LocalPlatform.current.tv
     val shape = Round(50)
-    val fg by animateColorAsState(if (selected) Color.White else c.onSurface, tween(Motion.SHORT))
+    val fg by animateColorAsState(if (selected) c.surface else c.onSurface, tween(Motion.SHORT))
     val pop = remember { Animatable(1f) }
     var was by remember { mutableStateOf(selected) }
     LaunchedEffect(selected) {
@@ -196,13 +196,10 @@ fun Chip(selected: Boolean, onClick: () -> Unit, label: String, icon: androidx.c
         Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }
             .height(if (tvChip) 36.dp else 34.dp).tvClickable(shape, sink = 0.94f, onClick = onClick).semantics { this.selected = selected }.clip(shape)
             .let { m ->
-                if (selected) m.background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(Color(0xFF6366F1), Color(0xFF22D3EE)),
-                    ),
-                ).border(0.8.dp, Color.White.copy(alpha = 0.35f), shape)
-                else m.background(c.surfaceVariant.copy(alpha = 0.85f))
-                    .border(0.6.dp, c.outlineVariant.copy(alpha = 0.45f), shape)
+                if (selected) m.background(c.onSurface)
+                    .border(0.8.dp, Color.White.copy(alpha = 0.32f), shape)
+                else m.background(c.surfaceVariant.copy(alpha = 0.65f))
+                    .border(0.6.dp, Color.White.copy(alpha = 0.30f), shape)
             }
             .animateContentSize(spring(0.8f, Spring.StiffnessMediumLow))
             .padding(horizontal = if (icon != null && label.isEmpty()) 10.dp else 14.dp),
@@ -239,9 +236,9 @@ fun GlassDropdownMenu(
             width = 0.9.dp,
             brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(
-                    Color.White.copy(alpha = 0.42f),
-                    Color(0xFF22D3EE).copy(alpha = 0.18f),
-                    Color(0xFF6366F1).copy(alpha = 0.14f),
+                    Color.White.copy(alpha = 0.52f),
+                    Color.White.copy(alpha = 0.14f),
+                    Color.White.copy(alpha = 0.24f),
                 ),
             ),
         ),
