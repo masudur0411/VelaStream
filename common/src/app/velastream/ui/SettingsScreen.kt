@@ -7,6 +7,7 @@ import app.velastream.engine.SponsorBlock
 import app.velastream.engine.Sys
 import app.velastream.engine.YouTube
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -79,7 +80,7 @@ val UNDER_PARTS = listOf(
     "description" to "Description",
 )
 
-const val VERSION = "0.0.21"
+const val VERSION = "0.0.22"
 
 /** Settings' categories, as cards on its first page: key, icon, title, what is inside */
 private class Cat(val key: String, val icon: Symbol, val title: String, val sub: String)
@@ -236,13 +237,21 @@ private fun SettingsHome(app: AppState, start: String?) {
 private fun NavPills(all: List<Cat>, at: String, go: (String) -> Unit) {
     val row = rememberScrollState()
     val xs = remember { HashMap<String, Int>() }
+    val blockTouch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     LaunchedEffect(at) { xs[at]?.let { row.animateScrollTo((it - 48).coerceAtLeast(0)) } }
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).background(MaterialTheme.colorScheme.background).horizontalScroll(row).padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    Box(
+        Modifier.fillMaxWidth().height(52.dp)
+            .zIndex(4f)
+            .background(MaterialTheme.colorScheme.background)
+            .clickable(interactionSource = blockTouch, indication = null) {},
     ) {
-        for (k in all) Box(Modifier.onPlaced { xs[k.key] = it.positionInParent().x.toInt() }) {
-            NavButton(k, k.key == at, pill = true) { go(k.key) }
+        Row(
+            Modifier.fillMaxSize().horizontalScroll(row).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (k in all) Box(Modifier.onPlaced { xs[k.key] = it.positionInParent().x.toInt() }) {
+                NavButton(k, k.key == at, pill = true) { go(k.key) }
+            }
         }
     }
 }

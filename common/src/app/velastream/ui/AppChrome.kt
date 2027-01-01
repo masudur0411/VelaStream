@@ -168,53 +168,35 @@ fun Logo(modifier: Modifier = Modifier) {
 @Composable
 // page, depth: the page shown and how deep it is, without the watch sheet over it (so the bar under
 // the sheet is already what it will be when the video folds away)
-internal fun TopBar(app: AppState, onMenu: (() -> Unit)? = null, page: Screen = app.current, depth: Int = app.stack.size, tabs: Boolean = true, scrolled: Boolean = false) {
+internal fun TopBar(app: AppState, onMenu: (() -> Unit)? = null, page: Screen = app.current, depth: Int = app.stack.size, tabs: Boolean = true) {
     // the settings read as state, so the bar is drawn again when one changes: the logo and the bell switched in
     // Settings show at once (a plain read of them waited for something else to redraw the bar)
     val set = app.store.settings.state.collectAsState().value
     val incognito = app.store.incognito.collectAsState().value
-    LiquidGlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 0.dp,
-        blurRadius = if (scrolled) 26.dp else 18.dp,
-        refractionStrength = if (scrolled) 0.85f else 0.45f,
-        shadowElevation = if (scrolled) 10.dp else 0.dp,
-        rimAlpha = if (scrolled) 0.85f else 0.35f,
-    ) {
-        Column {
-            Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onMenu != null) IconButton(onClick = onMenu) { Icon(Sym.Menu.fill, tr("Menu")) }
-                if (depth > 1) {
-                    IconButton(onClick = { app.back() }) { Icon(Sym.ArrowBack.fill, tr("Back")) }
-                }
-                if (!set.hideLogo) Logo(Modifier.clickable { app.go(Screen.Home) })
-                Spacer(Modifier.weight(1f))
-                if (app.bellShown()) NotifBell(app)
-                // Recessed Liquid Glass search capsule
-                Box(
-                    Modifier.padding(horizontal = 4.dp)
-                        .height(36.dp)
-                        .liquidGlassCard(androidx.compose.foundation.shape.CircleShape)
-                        .clickable { app.go(Screen.Search()) }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Sym.Search.outline, tr("Search"), Modifier.size(18.dp))
-                        if (!LocalCompact.current) {
-                            Spacer(Modifier.width(6.dp))
-                            Text(tr("Search"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-                if (incognito) IconButton(onClick = { app.store.incognito.value = false; app.toast(tr("Incognito off")) }) {
-                    Icon(Sym.Incognito.fill, tr("Turn off incognito"), tint = MaterialTheme.colorScheme.primary)
-                }
-                if (!LocalCompact.current && !app.platform.touch && !app.platform.tv && app.bellShown()) NotifBell(app)
-                if (!app.platform.tv && (!LocalCompact.current || app.store.people.state.collectAsState().value.names.size > 1)) PersonButton(app)
-                if (LocalCompact.current || (onMenu != null && app.store.settings.value.railCollapsed)) IconButton(onClick = { app.go(Screen.Settings) }) { Icon(Sym.Settings.outline, tr("Settings")) }
+    Column {
+        Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onMenu != null) IconButton(onClick = onMenu) { Icon(Sym.Menu.fill, tr("Menu")) }
+            // on a computer too: a touchpad has no side buttons, and Alt+arrows aren't known to everyone (#442, #502)
+            if (depth > 1) {
+                IconButton(onClick = { app.back() }) { Icon(Sym.ArrowBack.fill, tr("Back")) }
             }
-            if (tabs && depth == 1 && page.underHome() && !(LocalCompact.current && page == Screen.Subs)) TopTabs(app)
+            if (!set.hideLogo) Logo(Modifier.clickable { app.go(Screen.Home) })
+            Spacer(Modifier.weight(1f))
+            if (app.bellShown()) NotifBell(app)
+            IconButton(onClick = { app.go(Screen.Search()) }) { Icon(Sym.Search.outline, tr("Search")) }
+            // incognito on (#416): said in the bar on every page, a tap switches it off
+            if (incognito) IconButton(onClick = { app.store.incognito.value = false; app.toast(tr("Incognito off")) }) {
+                Icon(Sym.Incognito.fill, tr("Turn off incognito"), tint = MaterialTheme.colorScheme.primary)
+            }
+            // a computer: the bell beside the search box, as on YouTube's website
+            if (!LocalCompact.current && !app.platform.touch && !app.platform.tv && app.bellShown()) NotifBell(app)
+            // the person using it, with a quick switch to someone else (a TV asks who's watching instead)
+            // a phone: only once there is someone to switch to (#437: an account each, a tap apart)
+            if (!app.platform.tv && (!LocalCompact.current || app.store.people.state.collectAsState().value.names.size > 1)) PersonButton(app)
+            if (LocalCompact.current || (onMenu != null && app.store.settings.value.railCollapsed)) IconButton(onClick = { app.go(Screen.Settings) }) { Icon(Sym.Settings.outline, tr("Settings")) }
         }
+        // every device: Home, Subscriptions, Music, Live and More under the logo, on those pages themselves
+        // with the side menu they sit beside it instead, over the page (Shell); a phone's Subscriptions is a bottom tab of its own
+        if (tabs && depth == 1 && page.underHome() && !(LocalCompact.current && page == Screen.Subs)) TopTabs(app)
     }
 }

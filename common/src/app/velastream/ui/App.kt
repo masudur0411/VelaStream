@@ -1,6 +1,8 @@
 package app.velastream.ui
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import app.velastream.engine.YouTube
 import app.velastream.engine.Sys
 import app.velastream.engine.AiSlop
@@ -451,7 +453,7 @@ internal fun Shell(app: AppState) {
             topScroll.state.heightOffsetLimit = -p.height.toFloat()
             val h = slidingBarHeight(p.height, topScroll.state.heightOffset)
             layout(p.width, h) { p.place(0, h - p.height) }
-        }) { TopBar(app, if (deskBar) deskMenu else if (railCollapsed) unfold else null, page = cur, depth = depth, tabs = !railShown, scrolled = topScroll.state.contentOffset < -4f) } },
+        }) { TopBar(app, if (deskBar) deskMenu else if (railCollapsed) unfold else null, page = cur, depth = depth, tabs = !railShown) } },
         snackbarHost = { ToastHost(app.snackbar) },
     ) { pad ->
         // Content extends behind the floating Liquid Glass tab bar so thumbnails blur & refract underneath it.
@@ -707,7 +709,6 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
                 val isDark = c.background.luminance() < 0.5f
                 if (open && sub != null) {
                     val activeIdx = sub.indexOfFirst { it.screen == top }.coerceAtLeast(0)
-                    val slideIdx by animateFloatAsState(activeIdx.toFloat(), liquidGlassSpring(), label = "subPill")
                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         val firstTab = tabs(app, phone = true).first().screen
@@ -720,26 +721,24 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
                                 },
                             contentAlignment = Alignment.Center,
                         ) { Icon(Sym.ArrowBack.outline, tr("Back"), Modifier.size(22.dp), tint = c.onSurface) }
-                        Box(Modifier.weight(1f).fillMaxHeight()) {
-                            SlidingGlassPill(count = sub.size, index = slideIdx, isDark = isDark)
-                            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                                for (t in sub) BarTab(t, sel = t.screen == top) { app.goUnder(root!!, t.screen) }
-                            }
-                        }
+                        InteractiveTabRow(
+                            items = sub,
+                            activeIdx = activeIdx,
+                            isDark = isDark,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            onSelect = { t -> app.goUnder(root!!, t.screen) },
+                        )
                     }
                 } else {
                     val list = tabs(app, phone = true)
                     val activeIdx = list.indexOfFirst { it.screen.lit(root) }.coerceAtLeast(0)
-                    val slideIdx by animateFloatAsState(activeIdx.toFloat(), liquidGlassSpring(), label = "tabPill")
-                    Box(Modifier.fillMaxSize()) {
-                        SlidingGlassPill(count = list.size, index = slideIdx, isDark = isDark)
-                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                            for (t in list) {
-                                val sel = t.screen.lit(root)
-                                BarTab(t, sel) { app.go(t.screen) }
-                            }
-                        }
-                    }
+                    InteractiveTabRow(
+                        items = list,
+                        activeIdx = activeIdx,
+                        isDark = isDark,
+                        modifier = Modifier.fillMaxSize(),
+                        onSelect = { t -> app.go(t.screen) },
+                    )
                 }
             }
         }
@@ -748,36 +747,106 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
 }
 
 @Composable
-private fun SlidingGlassPill(count: Int, index: Float, isDark: Boolean) {
-    if (count <= 0) return
+private fun InteractiveTabRow(
+    items: List<Tab>,
+    activeIdx: Int,
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+    onSelect: (Tab) -> Unit,
+) {
+    if (items.isEmpty()) return
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var rowWidthPx by remember { mutableStateOf(0) }
+    var dragIdx by remember { mutableStateOf<Float?>(null) }
+    var lastTickIdx by remember(activeIdx) { mutableStateOf(activeIdx) }
+
+    fun posToIndex(x: Float): Float {
+        if (rowWidthPx <= 0) return activeIdx.toFloat()
+        return ((x / rowWidthPx.toFloat()) * items.size - 0.5f).coerceIn(0f, (items.size - 1).toFloat())
+    }
+
+    val targetIndex = dragIdx ?: activeIdx.toFloat()
+    val slideIdx by animateFloatAsState(
+        targetValue = targetIndex,
+        animationSpec = if (dragIdx != null) androidx.compose.animation.core.snap() else liquidGlassSpring(),
+        label = "tabPill",
+    )
+    val hoveredIdx = dragIdx?.roundToInt()?.coerceIn(0, items.size - 1) ?: activeIdx
+
     Box(
-        Modifier.fillMaxSize().padding(vertical = 5.dp, horizontal = 3.dp).drawBehind {
-            val slotW = size.width / count
-            val pillW = (slotW - 4.dp.toPx()).coerceAtLeast(24.dp.toPx())
-            val x = index * slotW + (slotW - pillW) / 2f
-            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
-            val tl = Offset(x, 0f)
-            val sz = androidx.compose.ui.geometry.Size(pillW, size.height)
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(
-                        if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.09f),
-                        if (isDark) Emerald.copy(alpha = 0.16f) else Emerald.copy(alpha = 0.12f),
+        modifier
+            .onSizeChanged { rowWidthPx = it.width }
+            .pointerInput(items.size) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        lastTickIdx = activeIdx
+                        dragIdx = posToIndex(offset.x)
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val idx = posToIndex(change.position.x)
+                        dragIdx = idx
+                        val rounded = idx.roundToInt().coerceIn(0, items.size - 1)
+                        if (rounded != lastTickIdx) {
+                            lastTickIdx = rounded
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
+                        }
+                    },
+                    onDragEnd = {
+                        val target = (dragIdx ?: activeIdx.toFloat()).roundToInt().coerceIn(0, items.size - 1)
+                        dragIdx = null
+                        onSelect(items[target])
+                    },
+                    onDragCancel = { dragIdx = null },
+                )
+            },
+    ) {
+        SlidingGlassPill(count = items.size, index = slideIdx, isDark = isDark, dragging = dragIdx != null)
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            items.forEachIndexed { idx, t ->
+                BarTab(t, sel = idx == hoveredIdx) { onSelect(t) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlidingGlassPill(count: Int, index: Float, isDark: Boolean, dragging: Boolean = false) {
+    if (count <= 0) return
+    val lift by animateFloatAsState(if (dragging) 1.05f else 1f, liquidGlassSpring(), label = "pillLift")
+    val rimBoost = if (dragging) 1.3f else 1f
+    Box(
+        Modifier.fillMaxSize()
+            .padding(vertical = 5.dp, horizontal = 3.dp)
+            .graphicsLayer { scaleY = lift }
+            .drawBehind {
+                val slotW = size.width / count
+                val baseW = (slotW - 4.dp.toPx()).coerceAtLeast(24.dp.toPx())
+                val pillW = baseW * (if (dragging) 1.04f else 1f)
+                val x = index * slotW + (slotW - pillW) / 2f
+                val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+                val tl = Offset(x, 0f)
+                val sz = androidx.compose.ui.geometry.Size(pillW, size.height)
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            if (isDark) Color.White.copy(alpha = if (dragging) 0.28f else 0.20f) else Color.Black.copy(alpha = 0.10f),
+                            if (isDark) Emerald.copy(alpha = if (dragging) 0.24f else 0.16f) else Emerald.copy(alpha = 0.14f),
+                        ),
                     ),
-                ),
-                topLeft = tl, size = sz, cornerRadius = r,
-            )
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = if (isDark) 0.45f else 0.70f),
-                        EmeraldBright.copy(alpha = 0.26f),
+                    topLeft = tl, size = sz, cornerRadius = r,
+                )
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = ((if (isDark) 0.45f else 0.70f) * rimBoost).coerceAtMost(0.9f)),
+                            EmeraldBright.copy(alpha = (0.26f * rimBoost).coerceAtMost(0.6f)),
+                        ),
                     ),
-                ),
-                topLeft = tl, size = sz, cornerRadius = r,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx()),
-            )
-        },
+                    topLeft = tl, size = sz, cornerRadius = r,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = (if (dragging) 1.2f else 0.9f).dp.toPx()),
+                )
+            },
     )
 }
 
