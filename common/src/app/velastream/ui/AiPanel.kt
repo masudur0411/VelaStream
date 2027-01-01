@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.velastream.engine.AiAssist
+import app.velastream.engine.Chapter
 import app.velastream.engine.Vtt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -73,11 +74,37 @@ fun AiPanel(app: AppState, videoId: String, title: String, lines: List<Vtt.Line>
             busy = false
         }
     }
+    fun generateChapters() {
+        if (busy) return
+        turns += AiAssist.Turn(true, tr("Generate AI chapters"))
+        busy = true
+        scope.launch {
+            val reply = try {
+                val ch = AiAssist.chapters(set.aiUrl, set.aiKey, set.aiModel, title, lines, L.lang)
+                if (ch.isEmpty()) tr("Couldn't detect chapters from this transcript.")
+                else {
+                    if (app.playback.chapters.isEmpty() && app.playback.video?.id == videoId) {
+                        app.playback.aiChapters = videoId to ch.map { (ms, name) -> Chapter(name, ms) }
+                    }
+                    ch.joinToString("\n") { (ms, name) -> "[${durationMs(ms)}] $name" }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                tr("Couldn't get an answer: {e}").replace("{e}", e.message ?: e::class.simpleName ?: "?")
+            }
+            turns += AiAssist.Turn(false, reply)
+            talks[videoId] = turns.toMutableList()
+            busy = false
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (turns.isEmpty()) item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(false, onClick = { generateChapters() }, label = tr("AI Chapters"))
                     Chip(false, onClick = { send(tr("Summarize this video in a few short points, each with its time.")) }, label = tr("Summarize"))
                     Chip(false, onClick = { send(tr("What are the key moments? List them with their times.")) }, label = tr("Key moments"))
                 }
@@ -93,7 +120,7 @@ fun AiPanel(app: AppState, videoId: String, title: String, lines: List<Vtt.Line>
         OutlinedTextField(
             q, { q = it.take(2000) }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).tvField(),
             singleLine = true, shape = Round(24.dp), enabled = !busy,
-            placeholder = { Text(tr("Ask about this video")) },
+            placeholder = { Text(tr("Ask or skip to a moment…")) },
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send(q) }),
             trailingIcon = { IconButton(onClick = { send(q) }, enabled = q.isNotBlank() && !busy) { Icon(Sym.Send.fill, tr("Send")) } },
@@ -101,7 +128,8 @@ fun AiPanel(app: AppState, videoId: String, title: String, lines: List<Vtt.Line>
     }
 }
 
-/** an answer, its [m:ss] times as links into the video */
+/** an answer, its [m:ss] times as links into the video and one-tap skip chips */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Answer(app: AppState, text: String) {
     val c = MaterialTheme.colorScheme
@@ -119,8 +147,18 @@ private fun Answer(app: AppState, text: String) {
             append(text.substring(at))
         }
     }
-    @Suppress("DEPRECATION")
-    ClickableText(shown, Modifier.fillMaxWidth().padding(end = 24.dp), style = MaterialTheme.typography.bodyMedium.copy(color = c.onSurface)) { off ->
-        shown.getStringAnnotations("t", off, off).firstOrNull()?.let { app.player.seekTo(it.item.toLong()); app.player.play() }
+    Column(Modifier.fillMaxWidth().padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        @Suppress("DEPRECATION")
+        ClickableText(shown, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(color = c.onSurface)) { off ->
+            shown.getStringAnnotations("t", off, off).firstOrNull()?.let { app.player.seekTo(it.item.toLong()); app.player.play() }
+        }
+        val jumps = remember(times) { times.distinctBy { it.third }.take(6) }
+        if (jumps.isNotEmpty()) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((_, label, ms) in jumps) {
+                    Chip(false, onClick = { app.player.seekTo(ms); app.player.play() }, label = tr("Skip to {t}").replace("{t}", label))
+                }
+            }
+        }
     }
 }

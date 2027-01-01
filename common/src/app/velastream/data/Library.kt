@@ -472,6 +472,8 @@ data class Settings(
     val nightSound: Boolean = false,
     /** Settings → Music → Skip silence (#491): songs leave out their quiet parts, where the player can (Android) */
     val skipSilence: Boolean = false,
+    /** Music crossfade duration in seconds (0 = off, 2..5s) */
+    val musicCrossfadeSec: Int = 0,
     /** Settings → VelaStream server (#714): Share gives youtube.com's address, not the connected server's */
     val shareYouTube: Boolean = false,
 )

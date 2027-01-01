@@ -68,4 +68,18 @@ object AiAssist {
         val sec = parts.fold(0L) { a, p -> a * 60 + p }
         Triple(m.range, m.groupValues[1], sec * 1000)
     }.toList()
+
+    /** generates 4-8 concise video chapters from [lines] as (startMs, title) pairs */
+    suspend fun chapters(base: String, key: String, model: String, title: String, lines: List<Vtt.Line>, language: String): List<Pair<Long, String>> {
+        val raw = ask(
+            base, key, model, title, lines, language,
+            listOf(Turn(true, "Divide this video into 4 to 8 concise chapters. Reply ONLY with one chapter per line in exact format: [m:ss] Chapter title")),
+        )
+        return raw.lines().mapNotNull { line ->
+            val m = TIME.find(line) ?: return@mapNotNull null
+            val sec = m.groupValues[1].split(':').map { it.toLong() }.fold(0L) { a, p -> a * 60 + p }
+            val name = line.substring(m.range.last + 1).trim().trimStart('-', ':', ' ')
+            if (name.isEmpty()) null else (sec * 1000) to name
+        }.distinctBy { it.first }.sortedBy { it.first }
+    }
 }

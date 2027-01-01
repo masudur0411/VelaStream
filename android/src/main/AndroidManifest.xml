@@ -145,5 +145,17 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".VelaWidgetProvider"
+            android:exported="true"
+            android:label="VelaStream">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/vela_widget_info" />
+        </receiver>
     </application>
 </manifest>

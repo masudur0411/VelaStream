@@ -290,13 +290,15 @@ class Playback(private val app: AppState) {
         }
     }
 
-    /** the video's chapters: YouTube's, or the ones written in its description */
+    /** the video's chapters: YouTube's, the ones written in its description, or AI-generated */
+    var aiChapters by mutableStateOf<Pair<String, List<Chapter>>>("" to emptyList())
     val chapters: List<Chapter>
         get() = details?.chapters?.takeIf { it.isNotEmpty() } ?: stream?.let { s ->
             if (chapterCache.first != s.id) chapterCache = s.id to chaptersIn(s.description)
             chapterCache.second
         }.orEmpty().ifEmpty { commentChapters.takeIf { it.first == video?.id }?.second ?: emptyList() }
             .ifEmpty { autoChapters.takeIf { it.first == video?.id && store.settings.value.smart }?.second ?: emptyList() }
+            .ifEmpty { aiChapters.takeIf { it.first == video?.id }?.second ?: emptyList() }
     private var chapterCache: Pair<String, List<Chapter>> = "" to emptyList()
 
     /** "Music in this video" (#491): from the watch page, else from the server's answer (it plays through the server
@@ -420,6 +422,24 @@ class Playback(private val app: AppState) {
                     if (t != null && s.audioTrack != t.first) player.setAudioTrack(t.first)
                 }
                 if (abB > 0 && advancing && s.positionMs >= abB) player.seekTo(abA.coerceAtLeast(0))
+                val cfSec = store.settings.value.musicCrossfadeSec
+                if (music && cfSec > 0 && s.playing && s.durationMs > cfSec * 1000L + 2000L && (songAt + 1 < songs.size || repeat == 1) && repeat != 2) {
+                    val fadeMs = cfSec * 1000L
+                    val rem = s.durationMs - s.positionMs
+                    val baseVol = store.settings.value.volume
+                    if (rem in 1..fadeMs) {
+                        player.setVolume((baseVol * (rem.toFloat() / fadeMs)).coerceIn(0.05f, 1f))
+                        if (rem <= 450L && !endHandled) {
+                            endHandled = true
+                            player.setVolume(baseVol)
+                            onEnded()
+                        }
+                    } else if (s.positionMs < 1500L) {
+                        player.setVolume((baseVol * (s.positionMs.toFloat() / 1500f).coerceIn(0.2f, 1f)))
+                    } else if (s.volume != baseVol) {
+                        player.setVolume(baseVol)
+                    }
+                }
                 val now = Sys.nowMs()
                 countTime(v, advancing && progress != null, now)
                 if (advancing && progress != null && now - lastSave > 5000) {

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.velastream.data.Transfer
+import app.velastream.engine.Song
 import app.velastream.engine.Video
 import app.velastream.engine.sha256
 import kotlinx.coroutines.Job
@@ -110,19 +111,58 @@ class NearbyHub(private val app: AppState) {
         return base + " · " + myId().take(4).uppercase()
     }
 
+    /** active LAN Party Sync peer (Listen / Watch Together) */
+    var partyDevice by mutableStateOf<NearDevice?>(null)
+        private set
+    private var partyLastSeekMs = 0L
+
+    fun joinParty(d: NearDevice) {
+        partyDevice = d
+        send(d, "party-join")
+        val now = d.now
+        if (now != null && now.id != (app.playback.song?.id ?: app.playback.video?.id)) {
+            app.playback.open(Video(now.id, now.title, now.author), startSec = now.posMs / 1000)
+            app.go(Screen.Watch(now.id))
+        }
+        app.toast(tr("Synced with {d}").replace("{d}", d.name))
+    }
+
+    fun leaveParty() {
+        partyDevice?.let { send(it, "party-leave") }
+        partyDevice = null
+        app.toast(tr("Left party sync"))
+    }
+
     fun sync(on: Boolean) {
         if (on == running || (on && !app.scope.isActive)) return
         val n = net ?: return
         running = on
-        if (!on) { job?.cancel(); n.stop(); return }
+        if (!on) { partyDevice = null; job?.cancel(); n.stop(); return }
         n.start(myId(), myName(), kind()) { fromId, fromName, msg -> app.scope.launch { received(fromId, fromName, msg) } }
         job = app.scope.launch {
             while (true) {
                 val v = app.playback.video
+                val song = app.playback.song
                 val st = app.player.state.value
                 n.announce(if (v == null || app.playback.music) null else NearNow(v.id, v.title, v.author, st.positionMs, st.durationMs, st.playing))
+                partyDevice?.let { peer ->
+                    val live = devices.value.firstOrNull { it.id == peer.id } ?: peer
+                    partyDevice = live
+                    val curId = song?.id ?: v?.id
+                    if (curId != null) {
+                        send(live, "party-sync", mapOf(
+                            "v" to curId,
+                            "vt" to (song?.title ?: v?.title ?: ""),
+                            "va" to (song?.artist ?: v?.author ?: ""),
+                            "ch" to (v?.channelId ?: ""),
+                            "music" to if (app.playback.music) "1" else "0",
+                            "vp" to "${st.positionMs}",
+                            "playing" to if (st.playing) "1" else "0",
+                        ))
+                    }
+                }
                 if (++beats % 24 == 3) runCatching { phraseRound() }
-                delay(2500)
+                delay(if (partyDevice != null) 1500 else 2500)
             }
         }
     }
@@ -229,6 +269,40 @@ class NearbyHub(private val app: AppState) {
             "play" -> p.play()
             "seek" -> m["vp"]?.toLongOrNull()?.let { p.seekTo(it.coerceAtLeast(0)) }
             "next" -> app.playback.skipNext()
+            "party-join" -> {
+                devices.value.firstOrNull { it.id == from }?.let { d ->
+                    partyDevice = d
+                    app.toast(tr("Joined party with {d}").replace("{d}", d.name))
+                }
+            }
+            "party-leave" -> {
+                if (partyDevice?.id == from) {
+                    partyDevice = null
+                    app.toast(tr("Party sync ended"))
+                }
+            }
+            "party-sync" -> {
+                if (partyDevice?.id != from) return
+                val id = m["v"] ?: return
+                if (!app.kidsAllow(m["ch"] ?: "")) return
+                val vp = m["vp"]?.toLongOrNull() ?: 0L
+                val wantPlay = m["playing"] == "1"
+                val curId = app.playback.song?.id ?: app.playback.video?.id
+                if (curId != id) {
+                    if (m["music"] == "1") app.playback.playSongs(listOf(Song(id, m["vt"] ?: "", m["va"] ?: "")), startSec = vp / 1000)
+                    else {
+                        app.playback.open(Video(id, m["vt"] ?: "", m["va"] ?: "", m["ch"] ?: ""), startSec = vp / 1000)
+                        app.go(Screen.Watch(id))
+                    }
+                    return
+                }
+                if (wantPlay && !p.state.value.playing) p.play()
+                else if (!wantPlay && p.state.value.playing) p.pause()
+                if (kotlin.math.abs(p.state.value.positionMs - vp) > 1500L && Sys.nowMs() - partyLastSeekMs > 3000L) {
+                    partyLastSeekMs = Sys.nowMs()
+                    p.seekTo(vp.coerceAtLeast(0))
+                }
+            }
         }
     }
 
@@ -402,7 +476,15 @@ fun RemoteDialog(app: AppState, id: String, close: () -> Unit) {
             }
         },
         confirmButton = {
-            if (d?.now != null) TextButton(onClick = { app.near.takeOver(d); close() }) { Text(tr("Watch here")) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (d != null) {
+                    val inParty = app.near.partyDevice?.id == d.id
+                    TextButton(onClick = { if (inParty) app.near.leaveParty() else app.near.joinParty(d); close() }) {
+                        Text(tr(if (inParty) "Leave party" else "Watch together"))
+                    }
+                }
+                if (d?.now != null) TextButton(onClick = { app.near.takeOver(d); close() }) { Text(tr("Watch here")) }
+            }
         },
         dismissButton = { TextButton(onClick = close) { Text(tr("Close")) } },
     )
@@ -412,6 +494,7 @@ fun RemoteDialog(app: AppState, id: String, close: () -> Unit) {
 @Composable
 fun SendToDialog(app: AppState, v: Video, close: () -> Unit) {
     val list by app.near.devices.collectAsState()
+    val party = app.near.partyDevice
     AlertDialog(
         onDismissRequest = close,
         icon = { Icon(Sym.Cast.outline, null) },
@@ -419,18 +502,25 @@ fun SendToDialog(app: AppState, v: Video, close: () -> Unit) {
         text = {
             Column {
                 if (list.isEmpty()) Text(tr("No other VelaStream found on this Wi-Fi. Open VelaStream there and turn on Nearby devices in its settings."))
-                for (d in list) Row(
-                    Modifier.fillMaxWidth().clip(Round(12.dp)).tvClickable(Round(12.dp)) {
-                        app.near.sendVideo(d, v, app.player.state.value.positionMs); close()
-                    }.padding(vertical = 10.dp, horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(kindIcon(d.kind).outline, null)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(d.name, style = MaterialTheme.typography.titleSmall)
-                        Text(d.now?.title ?: tr("Nothing playing"), style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                for (d in list) {
+                    val inParty = party?.id == d.id
+                    Row(
+                        Modifier.fillMaxWidth().clip(Round(12.dp)).tvClickable(Round(12.dp)) {
+                            app.near.sendVideo(d, v, app.player.state.value.positionMs); close()
+                        }.padding(vertical = 10.dp, horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(kindIcon(d.kind).outline, null)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(d.name, style = MaterialTheme.typography.titleSmall)
+                            Text(d.now?.title ?: tr("Nothing playing"), style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        TextButton(onClick = {
+                            if (inParty) app.near.leaveParty() else app.near.joinParty(d)
+                            close()
+                        }) { Text(tr(if (inParty) "Leave" else "Sync")) }
                     }
                 }
             }

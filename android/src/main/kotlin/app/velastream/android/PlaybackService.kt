@@ -37,7 +37,7 @@ class PlaybackService : MediaLibraryService() {
         val app = tube.state
         scope.launch {
             combine(
-                app.player.state.map { it.videoId }.distinctUntilChanged(),
+                app.player.state.map { it.videoId to it.playing }.distinctUntilChanged(),
                 app.store.lib.state.map { l -> l.likes.map { it.id } }.distinctUntilChanged(),
                 app.store.music.state.map { m -> m.liked.map { it.id } }.distinctUntilChanged(),
                 app.playback.controls,
@@ -45,6 +45,7 @@ class PlaybackService : MediaLibraryService() {
                 .distinctUntilChanged().collect {
                     carPlayer.notifyMusicControlsChanged()
                     session?.setMediaButtonPreferences(car.mediaButtons())
+                    VelaWidgetProvider.updateAll(this@PlaybackService)
                 }
         }
     }

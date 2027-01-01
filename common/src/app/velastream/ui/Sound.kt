@@ -59,7 +59,9 @@ val SOUND_BANDS = intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 1600
 val SOUND_PRESETS: List<Pair<String, List<Float>>> = listOf(
     "flat" to listOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
     "bass" to listOf(6, 5, 4, 2, 0, 0, 0, 0, 0, 0),
+    "bass_iso" to listOf(8, 7, 5, 1, -5, -7, -8, -9, -10, -10),
     "vocal" to listOf(-2, -2, -1, 1, 3, 4, 3, 1, 0, -1),
+    "vocal_iso" to listOf(-10, -9, -7, -2, 4, 6, 6, 3, -3, -7),
     "podcast" to listOf(-4, -3, -1, 2, 4, 4, 3, 1, 0, -2),
     "night" to listOf(2, 1, 0, 0, 1, 1, 0, -1, -2, -3),
     "treble" to listOf(0, 0, 0, 0, 0, 1, 2, 4, 5, 6),
@@ -75,7 +77,8 @@ val SOUND_PRESETS: List<Pair<String, List<Float>>> = listOf(
 
 /** the English name of a preset (translated with tr) */
 fun presetName(k: String): String = when (k) {
-    "flat" -> "Flat"; "bass" -> "Bass boost"; "treble" -> "Treble boost"; "vocal" -> "Vocal"
+    "flat" -> "Flat"; "bass" -> "Bass boost"; "bass_iso" -> "Bass isolation"
+    "treble" -> "Treble boost"; "vocal" -> "Vocal"; "vocal_iso" -> "Vocal isolation"
     "podcast" -> "Podcast"; "night" -> "Night mode"; "pop" -> "Pop"
     "rock" -> "Rock"; "jazz" -> "Jazz"; "classical" -> "Classical"; "electronic" -> "Electronic"; "acoustic" -> "Acoustic"
     "hiphop" -> "Hip-hop"; "speech" -> "Speech"; else -> "Custom"
@@ -212,12 +215,30 @@ fun SoundDialog(app: AppState, close: () -> Unit) {
                 }
                 Switchy(tr("Night mode"), tr("Quiet parts up, loud parts down. Good for listening softly at night"), s.nightSound, can) { b -> set { it.copy(nightSound = b) } }
                 Switchy(tr("For videos too"), tr("Use the equalizer and effects for videos as well (off: music only)"), s.soundVideo, can) { b -> set { it.copy(soundVideo = b) } }
+                Spacer(Modifier.height(6.dp))
+                Text(tr("Music crossfade"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Smoothly fade out the end of each song into the next"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (sec in listOf(0, 2, 3, 5)) {
+                        val active = s.musicCrossfadeSec == sec
+                        val c = MaterialTheme.colorScheme
+                        Box(
+                            Modifier.clip(Round(50))
+                                .background(if (active) c.onSurface else c.onSurface.copy(alpha = 0.07f))
+                                .border(0.75.dp, if (active) c.onSurface else c.onSurface.copy(alpha = 0.16f), Round(50))
+                                .clickable { set { it.copy(musicCrossfadeSec = sec) } }
+                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                        ) {
+                            Text(if (sec == 0) tr("Off") else "${sec}s", fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, color = if (active) c.surface else c.onSurface)
+                        }
+                    }
+                }
             }
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = close) { Text(tr("Done")) } },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = {
-                set { it.copy(soundNorm = true, soundVideo = false, eqOn = false, eqGains = emptyList(), soundWidth = 100, soundBalance = 0, nightSound = false) }
+                set { it.copy(soundNorm = true, soundVideo = false, eqOn = false, eqGains = emptyList(), soundWidth = 100, soundBalance = 0, nightSound = false, musicCrossfadeSec = 0) }
             }) { Text(tr("Reset")) }
         },
     )
