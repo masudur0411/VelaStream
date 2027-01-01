@@ -340,7 +340,7 @@ internal fun Shell(app: AppState) {
     // the video page keeps the top bar too (not on a TV, where the picture takes the whole screen)
     // a computer keeps it on the search page too: its search box is the one in the bar, as on YouTube's website
     // a video open on a phone: no app bar over it at all, from the first frame; the video starts at the top
-    val showTop = (cur !is Screen.Watch || (!app.platform.tv && !(app.platform.touch && !app.desk))) && cur !is Screen.Shorts && (cur !is Screen.Search || app.desk) && cur !is Screen.NowPlaying
+    val showTop = (cur !is Screen.Watch || (!app.platform.tv && !app.platform.touch)) && cur !is Screen.Shorts && cur !is Screen.Search && cur !is Screen.NowPlaying
     // the desktop: while you browse, the video keeps playing in a small window at the bottom right
     // phones and tablets too, with Settings → Floating mini player (the video alone, over the page, as YouTube's)
     // music keeps its bar at the bottom: a song has no picture worth floating
@@ -404,12 +404,10 @@ internal fun Shell(app: AppState) {
     // menu button opens the long one over the page
     var guideOver by remember { mutableStateOf(false) }
     LaunchedEffect(now, app.stack.size) { guideOver = false }
-    var shellWidth by remember { mutableStateOf(androidx.compose.ui.unit.Dp.Infinity) }
-    val guideFits = shellWidth >= GUIDE_MIN_WIDTH
-    val guideShown = deskBar && railShown && !railCollapsed && guideFits && cur !is Screen.Watch
+    val guideFits = false
+    val guideShown = false
     val deskMenu = {
-        if (cur is Screen.Watch || !guideFits) guideOver = !guideOver
-        else app.store.settings.update { it.copy(railCollapsed = !it.railCollapsed) }
+        app.store.settings.update { it.copy(railCollapsed = !it.railCollapsed) }
     }
     // Shorts pages up and down: that's not a list scroll, the bars stay where they are (they hid and came back with
     // each Short, resizing it as it moved)
@@ -443,7 +441,7 @@ internal fun Shell(app: AppState) {
         }
     }
     val glassBackdrop = rememberMasudBackdrop(MaterialTheme.colorScheme.background)
-    Box(Modifier.fillMaxSize().onSizeChanged { shellWidth = with(dens) { it.width.toDp() } }) {
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         topBar = { if (showTop) Box(Modifier.clipToBounds().layout { m, c ->
             val p = m.measure(c)
@@ -456,8 +454,7 @@ internal fun Shell(app: AppState) {
         // Content extends behind the floating Liquid Glass tab bar so thumbnails blur & refract underneath it.
         Row(Modifier.fillMaxSize().masudBackdropSource(glassBackdrop).padding(top = pad.calculateTopPadding()).let { if (autoHide && cur !is Screen.Shorts) it.nestedScroll(navScroll).nestedScroll(topScroll.nestedScrollConnection) else it }) {
             // tablets: the side rail steps aside while watching, so the video gets the room
-            if (guideShown) DeskGuide(app, cur, root, tabs(app, phone = false))
-            else if (railShown) AnimatedVisibility(navShown || !autoHide, enter = expandHorizontally(), exit = shrinkHorizontally()) {
+            if (railShown) AnimatedVisibility(navShown || !autoHide, enter = expandHorizontally(), exit = shrinkHorizontally()) {
                 NavigationRail(
                     // with pages added it can be taller than the window: it scrolls
                     Modifier.verticalScroll(rememberScrollState()),
@@ -603,7 +600,6 @@ internal fun Shell(app: AppState) {
     if (sheet && cur !is Screen.Shorts) WatchSheet(app, expanded = now is Screen.Watch, barPx = barPx)
     if (shortsOver) Box(Modifier.fillMaxSize().padding(bottom = with(dens) { barPx.toDp() })
         .then(if (swipeBack) backSwipe else Modifier).graphicsLayer { translationX = edge.value * size.width }) { ShortsScreen(app) }
-    if (guideOver && deskBar) GuideOverlay(app, cur, root, tabs(app, phone = false)) { guideOver = false }
     }
 }
 

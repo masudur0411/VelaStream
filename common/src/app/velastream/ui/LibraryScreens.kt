@@ -430,9 +430,7 @@ fun LibraryScreen(app: AppState) {
     val songs = savedSongIds(app)
     val busy = app.offline.progress.keys.count { it !in songs }
     fun videos(n: Int) = tr("{n} videos").replace("{n}", "$n")
-    // a phone: YouTube's "You" page (history and playlists as rows of pictures, then a plain list)
-    // a computer: the same page, as YouTube's website has it too (larger pictures)
-    if ((LocalCompact.current && app.platform.touch) || app.desk) {
+    if (LocalCompact.current && app.platform.touch) {
         YouPage(app, lib, videos(saved.items.keys.count { it !in songs }) + if (busy > 0) " (+$busy)" else "") { newPl = true }
         if (newPl) NameDialog(tr("New playlist"), "", { newPl = false }) { app.store.newPlaylist(it, null) }
         return
@@ -513,7 +511,7 @@ private fun YouPage(app: AppState, lib: app.velastream.data.Library, downloads: 
             else LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(lib.hist.take(20), key = { it.id }) { m ->
                     val v = m.video()
-                    Column(Modifier.arrive(m.id, lib.hist.indexOf(m), Arrivals.of("lib-hist2")).width(if (app.desk) 250.dp else 168.dp).clip(Round(14.dp)).clickable { app.watch(v) }) {
+                    Column(Modifier.arrive(m.id, lib.hist.indexOf(m), Arrivals.of("lib-hist2")).width(168.dp).clip(Round(14.dp)).clickable { app.watch(v) }) {
                         if (!hide) Thumb(v, app, Modifier.fillMaxWidth(), rounded = 14)
                         Text(v.title, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                         if (v.author.isNotEmpty()) Text(v.author, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -531,10 +529,10 @@ private fun YouPage(app: AppState, lib: app.velastream.data.Library, downloads: 
             }
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(lists, key = { it.first }) { (id, title, items) ->
-                    PlaylistTile(app, id, title, items, Modifier.arrive(id, lists.indexOfFirst { it.first == id }, Arrivals.of("lib-lists")).width(if (app.desk) 250.dp else 168.dp))
+                    PlaylistTile(app, id, title, items, Modifier.arrive(id, lists.indexOfFirst { it.first == id }, Arrivals.of("lib-lists")).width(168.dp))
                 }
                 item(key = "new") {
-                    Column(Modifier.width(if (app.desk) 250.dp else 168.dp).clip(Round(14.dp)).clickable { newPlaylist() }) {
+                    Column(Modifier.width(168.dp).clip(Round(14.dp)).clickable { newPlaylist() }) {
                         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(top = 4.dp).clip(Round(14.dp))
                             .background(c.surfaceContainerHigh), contentAlignment = Alignment.Center) {
                             Icon(Sym.Add.outline, null, Modifier.size(32.dp))
@@ -570,7 +568,7 @@ fun PlaylistsScreen(app: AppState) {
         for ((id, pl) in lib.playlists.entries.sortedByDescending { it.value.updated }) add(Triple(id, pl.title, pl.items))
     }.filter { find.isBlank() || it.second.contains(find.trim(), ignoreCase = true) }
     LazyVerticalGrid(
-        androidx.compose.foundation.lazy.grid.GridCells.Adaptive(if (app.desk) 220.dp else 150.dp),
+        androidx.compose.foundation.lazy.grid.GridCells.Adaptive(150.dp),
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

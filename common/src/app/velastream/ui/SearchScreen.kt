@@ -160,8 +160,7 @@ fun SearchScreen(app: AppState, initial: String) {
 
     val bottom = prefs.searchAtBottom && app.platform.touch
     Column(Modifier.fillMaxSize()) {
-        // a computer types into the top bar's box (DeskSearchBox); this page shows what it found
-        if (!bottom && !app.desk) SearchBox()
+        if (!bottom) SearchBox()
         // the suggestions or the results; with the box at the bottom it sits under them
         Column(Modifier.weight(1f).fillMaxWidth()) {
         // recent searches: all of them in an empty box, the ones that match above the suggestions while typing

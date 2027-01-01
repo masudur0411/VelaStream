@@ -85,17 +85,10 @@ class AndroidPlatform(private val app: Application) : Platform {
         Cipher.solver = WebSolver(app)
         // what nothing else plays: SABR (BotGuard and the n solver in a hidden page), its formats kept in the cache while they play
         Sabr.dir = java.io.File(app.cacheDir, "sabr").apply { deleteRecursively() }
-        // V8 with its JIT where the app carries it (arm64): no WebView, and faster than one; else the hidden WebView
-        // (QuickJS only interprets, many times slower on a phone); QuickJS where neither is there
         val load = { name: String -> runCatching { app.assets.open(name).use { it.readBytes().decodeToString() } }.getOrNull() }
         val cache = java.io.File(app.cacheDir, "sabr-js")
         val web = runCatching { android.webkit.WebView.getCurrentWebViewPackage() != null }.getOrDefault(false)
-        val lite = runCatching { app.assets.open("sabr-lite.js").close() }.isSuccess
-        Sabr.host = when {
-            lite && V8Runtime.available -> Fallback(JsSabr(load, cache) { V8Runtime(it, 512) }) { if (web) WebSabr(app) else JsSabr(load, cache) }
-            web || !lite -> WebSabr(app)
-            else -> JsSabr(load, cache)
-        }
+        Sabr.host = if (web) WebSabr(app) else JsSabr(load, cache)
         YouTube.prewarm(4_000)
         Sabr.only = runCatching {
             app.packageManager.getApplicationInfo(app.packageName, PackageManager.GET_META_DATA).metaData?.get("velastream.sabrOnly")?.toString() == "true"

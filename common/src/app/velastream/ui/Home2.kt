@@ -102,34 +102,8 @@ fun HomeFeed(
     items: List<Item>, app: AppState, loading: Boolean, onEnd: suspend () -> Unit,
     hero: Boolean, header: @Composable () -> Unit, refresh: (suspend () -> Unit)? = null,
 ) {
-    // a computer: YouTube's website's home, a grid of videos with Shorts in one row across it
-    if (app.desk && !app.discover) DeskFeed(app, items, loading, onEnd, header, refresh)
-    else if (LocalLook.current == 3 && !app.discover && !app.platform.tv) Home2(app, items, loading, onEnd, header, refresh)
+    if (LocalLook.current == 3 && !app.discover && !app.platform.tv) Home2(app, items, loading, onEnd, header, refresh)
     else ItemGrid(items, app, loading = loading, onEnd = onEnd, hero = hero, header = header, refresh = refresh)
-}
-
-/**
- * [items] without the Shorts (a computer's Home has them in a row of their own), as the list is now: Home fills one
- * and the same list anew and adds to it, so what was read from it once doesn't do.
- */
-@Composable
-internal fun withoutShorts(items: List<Item>): List<Item> {
-    val videos by remember(items) { derivedStateOf { items.filter { it !is Video || !it.short } } }
-    return videos
-}
-
-/** the cards in a row of a computer's [ItemGrid]: 320 dp or more each, 16 dp between them, 24 dp at the sides */
-internal fun deskColumns(width: Dp): Int = ((width - 48.dp + 16.dp) / (320.dp + 16.dp)).toInt().coerceAtLeast(1)
-
-@Composable
-private fun DeskFeed(app: AppState, items: List<Item>, loading: Boolean, onEnd: suspend () -> Unit, header: @Composable () -> Unit, refresh: (suspend () -> Unit)?) {
-    val shorts = "shorts" !in app.store.settings.state.collectAsState().value.homeHidden
-    val videos = withoutShorts(items)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val cols = deskColumns(maxWidth)
-        ItemGrid(videos, app, loading = loading, onEnd = onEnd, header = header, refresh = refresh,
-            shelf = if (shorts) ({ DeskShorts(app, 0.dp) }) else null, shelfAt = cols * 2)
-    }
 }
 
 /** the colours of a picture, blurred, behind the top of a page; it fades to the page's background below */
@@ -138,16 +112,13 @@ fun Backdrop(url: String?, modifier: Modifier = Modifier) {
     val ctx = LocalPlatformContext.current
     val bg = MaterialTheme.colorScheme.background
     val dark = bg.luminance() < 0.5f
-    // the computer would draw the blur again for every frame of a playing video (on the CPU where there's no GPU:
-    // 10 fps at 1080p); there the picture is blurred once instead, when it arrives (blurredOnce)
-    val desk = LocalPlatform.current.name == "desktop"
     Box(modifier) {
         Crossfade(url, animationSpec = tween(900), modifier = Modifier.matchParentSize()) { u ->
             // a picture a few pixels wide, stretched: soft by itself where blur isn't drawn (older Android)
             if (u != null) AsyncImage(
                 ImageRequest.Builder(ctx).data(u).size(32, 24).build(), null,
-                if (desk) Modifier.fillMaxSize() else Modifier.fillMaxSize().blur(48.dp),
-                transform = if (desk) ::blurredOnce else AsyncImagePainter.DefaultTransform, contentScale = ContentScale.Crop,
+                Modifier.fillMaxSize().blur(48.dp),
+                contentScale = ContentScale.Crop,
                 alpha = if (dark) 0.62f else 0.42f,
             )
         }

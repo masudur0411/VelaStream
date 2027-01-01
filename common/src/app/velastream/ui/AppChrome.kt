@@ -181,16 +181,9 @@ internal fun TopBar(app: AppState, onMenu: (() -> Unit)? = null, page: Screen = 
                 IconButton(onClick = { app.back() }) { Icon(Sym.ArrowBack.fill, tr("Back")) }
             }
             if (!set.hideLogo) Logo(Modifier.clickable { app.go(Screen.Home) })
-            // a computer: a search box in the middle of the bar, as on YouTube's website (a click opens search)
-            if (!LocalCompact.current && !app.platform.touch && !app.platform.tv) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    DeskSearchBox(app, Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 24.dp))
-                }
-            } else {
-                Spacer(Modifier.weight(1f))
-                if (app.bellShown()) NotifBell(app)
-                IconButton(onClick = { app.go(Screen.Search()) }) { Icon(Sym.Search.outline, tr("Search")) }
-            }
+            Spacer(Modifier.weight(1f))
+            if (app.bellShown()) NotifBell(app)
+            IconButton(onClick = { app.go(Screen.Search()) }) { Icon(Sym.Search.outline, tr("Search")) }
             // incognito on (#416): said in the bar on every page, a tap switches it off
             if (incognito) IconButton(onClick = { app.store.incognito.value = false; app.toast(tr("Incognito off")) }) {
                 Icon(Sym.Incognito.fill, tr("Turn off incognito"), tint = MaterialTheme.colorScheme.primary)
@@ -200,7 +193,7 @@ internal fun TopBar(app: AppState, onMenu: (() -> Unit)? = null, page: Screen = 
             // the person using it, with a quick switch to someone else (a TV asks who's watching instead)
             // a phone: only once there is someone to switch to (#437: an account each, a tap apart)
             if (!app.platform.tv && (!LocalCompact.current || app.store.people.state.collectAsState().value.names.size > 1)) PersonButton(app)
-            if (LocalCompact.current || (onMenu != null && app.store.settings.value.railCollapsed && !app.desk)) IconButton(onClick = { app.go(Screen.Settings) }) { Icon(Sym.Settings.outline, tr("Settings")) }
+            if (LocalCompact.current || (onMenu != null && app.store.settings.value.railCollapsed)) IconButton(onClick = { app.go(Screen.Settings) }) { Icon(Sym.Settings.outline, tr("Settings")) }
         }
         // every device: Home, Subscriptions, Music, Live and More under the logo, on those pages themselves
         // with the side menu they sit beside it instead, over the page (Shell); a phone's Subscriptions is a bottom tab of its own

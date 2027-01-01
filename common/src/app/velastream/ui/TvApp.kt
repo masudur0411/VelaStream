@@ -140,8 +140,6 @@ fun TvApp(app: AppState) {
     var enter by remember { mutableLongStateOf(0L) }
     var enterPending by remember { mutableStateOf(false) }
     val watching = cur is Screen.Watch
-    val focus = LocalFocusManager.current
-    val desktop = app.platform.name == "desktop"
     NearbyAsk(app)
     AutoSaveRunner(app)
 
@@ -183,11 +181,6 @@ fun TvApp(app: AppState) {
                     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (e.key) {
                         Key.Escape -> app.back()
-                        // a computer moves the focus only with Tab: the arrows do it here, as a remote does on a TV
-                        Key.DirectionUp -> desktop && focus.moveFocus(FocusDirection.Up)
-                        Key.DirectionDown -> desktop && focus.moveFocus(FocusDirection.Down)
-                        Key.DirectionLeft -> desktop && focus.moveFocus(FocusDirection.Left)
-                        Key.DirectionRight -> desktop && focus.moveFocus(FocusDirection.Right)
                         else -> false
                     }
                 },

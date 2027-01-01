@@ -27,13 +27,6 @@ android {
     }
     if (findProperty("arm64") == "true") packaging.jniLibs.useLegacyPackaging = true
 
-    // V8 for the SABR engine (arm64): built only when android/v8 holds the library
-    if (file("v8/lib/libv8_monolith.a").exists()) {
-        ndkVersion = "28.2.13676358"
-        defaultConfig.externalNativeBuild.cmake { arguments += "-DANDROID_STL=c++_static"; abiFilters += "arm64-v8a" }
-        externalNativeBuild.cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" }
-    }
-
     sourceSets["main"].java.srcDirs("src/main/kotlin", "../common/src", "../common/jvm")
     sourceSets["test"].java.srcDirs("src/test/kotlin", "../common/test")
     sourceSets["main"].assets.srcDirs("../common/fonts", "../common/ejs", "../common/sabr")
