@@ -149,7 +149,7 @@ class AndroidPlatform(private val app: Application) : Platform {
     override val touch: Boolean get() = !tv
     private val playerLazy = lazy {
         AndroidPlayer.longBuffer = runCatching { (app as TubeApp).state.store.settings.value.longBuffer }.getOrDefault(false)
-        AndroidPlayer(app).also { it.onScreen(appOnScreen) }
+        AndroidPlayer(app) { tv }.also { it.onScreen(appOnScreen) }
     }
     val androidPlayer by playerLazy
     /** the app is on the phone's screen (#129: the picture with Android Auto connected); never makes the player itself */
@@ -410,9 +410,16 @@ class AndroidPlatform(private val app: Application) : Platform {
     private var tts: android.speech.tts.TextToSpeech? = null
     @Volatile private var ttsReady = false
     @Volatile private var queued = 0
+    @Volatile private var pendingSpeak: Triple<String, String, Float>? = null
     override val canSpeak: Boolean get() = true
     override fun speak(text: String, lang: String, rate: Float) {
-        val t = tts ?: android.speech.tts.TextToSpeech(app) { ok -> ttsReady = ok == android.speech.tts.TextToSpeech.SUCCESS }.also { n ->
+        val t = tts ?: android.speech.tts.TextToSpeech(app) { ok ->
+            ttsReady = ok == android.speech.tts.TextToSpeech.SUCCESS
+            if (ttsReady) pendingSpeak?.let { (pText, pLang, pRate) ->
+                pendingSpeak = null
+                Handler(Looper.getMainLooper()).post { speak(pText, pLang, pRate) }
+            }
+        }.also { n ->
             tts = n
             n.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
@@ -420,7 +427,7 @@ class AndroidPlatform(private val app: Application) : Platform {
                 @Deprecated("Deprecated in Java") override fun onError(id: String?) { queued = (queued - 1).coerceAtLeast(0) }
             })
         }
-        if (!ttsReady) return
+        if (!ttsReady) { pendingSpeak = Triple(text, lang, rate); return }
         t.language = java.util.Locale.forLanguageTag(lang)
         t.setSpeechRate(rate)
         // two lines behind: straight to the one said now
@@ -428,7 +435,7 @@ class AndroidPlatform(private val app: Application) : Platform {
         queued++
         t.speak(text, mode, null, "vo" + System.nanoTime())
     }
-    override fun stopSpeaking() { queued = 0; runCatching { tts?.stop() } }
+    override fun stopSpeaking() { pendingSpeak = null; queued = 0; runCatching { tts?.stop() } }
 
     override fun charging(): Boolean =
         (app.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager).isCharging

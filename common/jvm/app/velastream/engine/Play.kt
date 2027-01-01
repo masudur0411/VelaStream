@@ -52,7 +52,7 @@ internal object Play {
         synchronized(gvIds) { for (f in s.video + s.audio) gvId(f.url)?.let { gvIds[it] = s.id to s.client } }
     }
 
-    private fun isCut(id: String) = synchronized(gvIds) {
+    private fun isCut(id: String): Boolean = synchronized(gvIds) {
         val until = cutUntil[id] ?: return false
         if (until < System.currentTimeMillis()) { cutUntil.remove(id); false } else true
     }

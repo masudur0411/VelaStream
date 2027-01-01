@@ -187,7 +187,7 @@ internal fun ColumnScope.SettingsPages(app: AppState, pageState: androidx.compos
             // codec, and picking one plays this video with it. Not on the iPad, whose player has H.264 only.
             val pb = app.playback
             val top = st.heights.maxOrNull() ?: 0
-            val more = if (app.platform.name == "ios") emptyMap() else pb.stream?.video.orEmpty()
+            val more = pb.stream?.video.orEmpty()
                 .filter { it.height > top && it.indexRange != null && player.plays(it) }.groupBy { it.height }
                 .mapValues { (_, l) -> listOf("vp9", "av1", "h264").firstOrNull { c -> l.any { it.codecFamily == c } } ?: l.first().codecFamily }
             Pick(autoLabel(app), st.height == 0) { player.setHeight(0); dismiss() }

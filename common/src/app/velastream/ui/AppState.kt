@@ -212,19 +212,7 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
         scope.launch {
             store.settings.update { it.copy(checkedAt = Sys.nowMs()) }
             Remote.refreshClients()
-            val os = Sys.osName()
-            // Linux: the release page, to pick deb/rpm/tar.gz
-            // macOS: the Apple Silicon or the Intel build, whichever this Mac runs
-            val mac = if (Sys.osArch() == "aarch64") "-mac-arm64.dmg" else "-mac-x64.dmg"
-            val desktopFile = when { os.startsWith("Windows") -> ".msi"; os.startsWith("Mac") -> mac; else -> null }
-            // one release per version (app-v*) carries every platform's file
-            // Android: the APK signed with the same key as this one, or the system refuses it
-            // ("App not installed"): VelaStream-release-*.apk for the release key, VelaStream-*.apk otherwise
-            val pick: ((String) -> Boolean)? = when {
-                platform.name != "android" -> desktopFile?.let { f -> { n: String -> n.endsWith(f) } }
-                else -> { n: String -> n.endsWith(".apk") }
-            }
-            val r = Remote.newerReleaseWhere("v", VERSION, pick)
+            val r = Remote.newerReleaseWhere("v", VERSION) { n -> n.endsWith(".apk") }
             if (r != null && (now || r.version != store.settings.value.skipVersion)) update = r
             else if (!quiet) toast(tr("VelaStream is up to date"))
         }
@@ -270,7 +258,7 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
     fun showWhatsNew() {
         whatsNew = emptyList()
         scope.launch {
-            val all = Remote.releaseNotes()
+            val all = Remote.releaseNotes("v")
             if (all == null) { whatsNew = null; toast(tr("Couldn't reach GitHub")); return@launch }
             whatsNew = all.filter { !Remote.newer(it.version, VERSION) }.take(6).ifEmpty { null }
         }
@@ -291,7 +279,7 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
         }
         scope.launch {
             // no answer from GitHub: try again next time the app opens
-            val all = Remote.releaseNotes() ?: return@launch
+            val all = Remote.releaseNotes("v") ?: return@launch
             store.settings.update { it.copy(seenVersion = VERSION) }
             val since = s.seenVersion
             val list = all.filter { !Remote.newer(it.version, VERSION) && (if (since.isEmpty()) it.version == VERSION else Remote.newer(it.version, since)) }.take(5)

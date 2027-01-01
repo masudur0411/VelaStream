@@ -129,7 +129,7 @@ fun App(app: AppState) {
     val settings by app.store.settings.state.collectAsState()
     val lang = settings.lang.ifEmpty { "en" }
     app.useLanguage(settings)
-    Sym.apple = app.platform.name == "ios"
+    Sym.apple = false
     LaunchedEffect(Unit) { YouTube.force = settings.playMethod }
     // Hide AI-made channels: AiSList's lists, from the kept copy, fetched again once a day
     LaunchedEffect(settings.aiSlop) {
@@ -141,7 +141,7 @@ fun App(app: AppState) {
             .components { Sys.imageNetwork(this) }
             .diskCache { DiskCache.Builder().directory(app.platform.cacheDir / "images").maxSizeBytes(150L shl 20).build() }
             // a small TV stick: a smaller picture memory and no fades, so scrolling a row doesn't stall
-            .memoryCache { coil3.memory.MemoryCache.Builder().maxSizePercent(ctx, if (app.platform.weak || app.platform.name == "ios") 0.12 else 0.25).build() }
+            .memoryCache { coil3.memory.MemoryCache.Builder().maxSizePercent(ctx, if (app.platform.weak) 0.12 else 0.25).build() }
             .crossfade(!app.platform.weak)
             .build()
     }
@@ -189,20 +189,8 @@ fun App(app: AppState) {
                     Modifier.fillMaxSize().let { if (tv) it.onPreviewKeyEvent { e -> tvKey(app, e) } else it },
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    // phones get the phone layout; tablets and the desktop the wide one
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val d = LocalDensity.current
-                        // iPhone: full screen when turned sideways while a video plays, out of it upright (#58);
-                        // Android phones do the same in MainActivity
-                        if (app.platform.name == "ios") {
-                            val landscape = maxWidth > maxHeight
-                            val phone = minOf(maxWidth, maxHeight) < 600.dp
-                            LaunchedEffect(landscape) {
-                                if (!phone || !app.store.settings.value.rotateFull) return@LaunchedEffect
-                                if (landscape && !app.fullscreen && app.current is Screen.Watch && app.playback.video != null) app.setFull(true)
-                                else if (!landscape && app.fullscreen) app.setFull(false)
-                            }
-                        }
                         CompositionLocalProvider(
                             // Adaptive layout: compact phone UI below 600dp, wide tablet navigation rail at 600dp+
                             LocalCompact provides (app.platform.touch && maxWidth < 600.dp),
@@ -442,10 +430,9 @@ internal fun Shell(app: AppState) {
         if (now is Screen.Shorts) app.playback.close()
     }
     val dens = LocalDensity.current
-    // iPhone and iPad: a swipe in from the left edge goes back, the page following the finger (iOS's own gesture)
     val edge = remember { Animatable(0f) }
     val edgeScope = rememberQuietScope()
-    val swipeBack = app.platform.name == "ios" && app.stack.size > 1 && !app.fullscreen
+    val swipeBack = false
     val backSwipe = Modifier.edgeSwipe({ edgeScope.launch { edge.snapTo(it) } }) { go ->
         edgeScope.launch {
             if (go) {
@@ -684,9 +671,8 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
     val sub = subTabs(app, root)
     // the page of the opened-up tab that is in front (the tab itself when nothing is on top of it)
     val top = app.stack.lastOrNull { s -> sub?.any { it.screen == s } == true } ?: root
-    // a capsule floating over the bottom edge (Android and iPhone alike), a shade lighter than the page with a
+    // a capsule floating over the bottom edge, a shade lighter than the page with a
     // hairline round it; the mini player above it has the same sides and colour, so the two read as one
-    val apple = app.platform.name == "ios"
     val shape = Round(BAR_R)
     // Always render VelaStream's floating Liquid Glass pill tab bar on phones & tablets
     val barSet = app.store.settings.state.collectAsState().value
@@ -699,7 +685,7 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
         else Modifier.fillMaxWidth().windowInsetsPadding(NavigationBarDefaults.windowInsets).padding(start = BAR_SIDE, end = BAR_SIDE, top = 4.dp, bottom = 8.dp)) {
         CompositionLocalProvider(LocalM3Bar provides m3, LocalYtBar provides yt) {
         MasudGlassSurface(
-            modifier = Modifier.fillMaxWidth().height(if (apple) 58.dp else 64.dp)
+            modifier = Modifier.fillMaxWidth().height(64.dp)
                 .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.24f))
                 .border(
                     width = 0.9.dp,
@@ -771,7 +757,6 @@ private fun androidx.compose.foundation.layout.RowScope.BarTab(t: Tab, sel: Bool
         if (pressed) tween(Motion.SHORT) else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
     val shade by animateFloatAsState(if (pressed) 0.12f else 0f, tween(if (pressed) 90 else Motion.LONG))
     val ink = c.onSurface
-    val apple = LocalPlatform.current.name == "ios"
     val pill by animateFloatAsState(if (sel) 1f else 0f,
         if (sel) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(Motion.SHORT))
     val m3 = LocalM3Bar.current
@@ -825,8 +810,8 @@ private fun androidx.compose.foundation.layout.RowScope.BarTab(t: Tab, sel: Bool
                 Icon(if (on) t.on else t.off, null, Modifier.size(24.dp).graphicsLayer { scaleX = dip; scaleY = dip }, tint = tint)
             }
         }
-        Text(t.label, fontSize = if (yt) 10.sp else if (apple) 10.sp else if (m3) 12.sp else 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (sel) c.onSurface else c.onSurfaceVariant,
-            fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(top = if (apple) 1.dp else if (m3) 4.dp else 3.dp, start = 2.dp, end = 2.dp))
+        Text(t.label, fontSize = if (yt) 10.sp else if (m3) 12.sp else 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (sel) c.onSurface else c.onSurfaceVariant,
+            fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(top = if (m3) 4.dp else 3.dp, start = 2.dp, end = 2.dp))
     }
 }
 

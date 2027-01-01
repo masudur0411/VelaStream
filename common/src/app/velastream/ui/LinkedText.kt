@@ -86,7 +86,6 @@ fun LinkedText(
  * inside a sheet closes the app (Compose on iOS), so the text is plain.
  */
 @Composable
-fun SelectableInSheet(app: AppState, content: @Composable () -> Unit) {
-    if (app.platform.name == "ios") content()
-    else androidx.compose.foundation.text.selection.SelectionContainer { content() }
+fun SelectableInSheet(@Suppress("UNUSED_PARAMETER") app: AppState, content: @Composable () -> Unit) {
+    androidx.compose.foundation.text.selection.SelectionContainer { content() }
 }

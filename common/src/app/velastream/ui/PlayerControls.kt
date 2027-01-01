@@ -450,11 +450,14 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
                         var lastStep = pbz.zoomScale.toInt()
+                        var panned = false
+                        var downPos: Offset? = null
                         do {
                             val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                            val fingers = e.changes.count { it.pressed }
-                            if (fingers >= 2) {
+                            val pressed = e.changes.filter { it.pressed }
+                            if (pressed.size >= 2) {
                                 pinching = true
+                                panned = true
                                 val factor = e.calculateZoom()
                                 val pan = e.calculatePan()
                                 e.changes.forEach { it.consume() }
@@ -478,6 +481,18 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
                                 if (step != lastStep) {
                                     lastStep = step
                                     pinchHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
+                                }
+                            } else if (pressed.size == 1 && pbz.zoomScale > 1.05f) {
+                                val ch = pressed[0]
+                                if (downPos == null) downPos = ch.position
+                                val delta = ch.position - ch.previousPosition
+                                if (panned || (ch.position - downPos!!).getDistance() > viewConfiguration.touchSlop) {
+                                    panned = true
+                                    ch.consume()
+                                    val maxX = size.width * (pbz.zoomScale - 1f) / 2f
+                                    val maxY = size.height * (pbz.zoomScale - 1f) / 2f
+                                    pbz.zoomPanX = (pbz.zoomPanX + delta.x).coerceIn(-maxX, maxX)
+                                    pbz.zoomPanY = (pbz.zoomPanY + delta.y).coerceIn(-maxY, maxY)
                                 }
                             }
                         } while (e.changes.any { it.pressed })
@@ -780,7 +795,7 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
                 showNote = true
                 if (!pinching) { delay(1200); showNote = false }
             }
-            val visible = showNote || pinching || pbz.zoomScale > 1.05f
+            val visible = showNote || pinching || (shown && pbz.zoomScale > 1.05f)
             androidx.compose.animation.AnimatedVisibility(visible, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.MEDIUM)), modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp)) {
                 val t = (pbz.zoomScale * 10f).toInt()
                 val text = if (pbz.zoomScale > 1.05f) "${t / 10}.${t % 10}x · ${tr("Reset")}" else zoomLabel.ifEmpty { "1.0x" }

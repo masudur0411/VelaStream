@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class WebSabr(private val context: Context) : SabrHost {
     private companion object { const val IDLE_MS = 10 * 60_000L }
-    private var web: WebView? = null
+    @Volatile private var web: WebView? = null
     private val lock = Mutex()
     private val main = Handler(Looper.getMainLooper())
     private val replies = ConcurrentHashMap<Int, CompletableDeferred<String?>>()

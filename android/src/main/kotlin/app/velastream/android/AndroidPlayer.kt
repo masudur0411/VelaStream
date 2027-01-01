@@ -87,7 +87,7 @@ import kotlin.coroutines.resume
  * notification, the lock screen and background play.
  */
 @OptIn(UnstableApi::class)
-class AndroidPlayer(private val ctx: Context) : VideoPlayer {
+class AndroidPlayer(private val ctx: Context, private val isTvOverride: (() -> Boolean)? = null) : VideoPlayer {
     companion object {
         /** Settings → Read further ahead, set before the player is first made */
         @Volatile var longBuffer = false
@@ -100,11 +100,12 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
     override val state: StateFlow<PlayerState> = st
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + Quiet)
 
-    /** a TV (the same test as TubeApp's): only there is the video fitted to the set, see [decodes] and the read-ahead below */
-    private val tv: Boolean by lazy {
+    private val systemTv: Boolean by lazy {
         (ctx.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
             ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     }
+    /** a TV (respects Settings → TV mode when provided): only there is the video fitted to the set, see [decodes] and the read-ahead below */
+    private val tv: Boolean get() = isTvOverride?.invoke() ?: systemTv
 
     private val dataSource = DefaultDataSource.Factory(ctx, QuickNet.factory(ctx, OkHttpDataSource.Factory(Net.client)))
 
@@ -452,7 +453,7 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
 
     override fun preload(s: Stream, o: PlayOptions, seconds: Int) {
         val f = startFormats(s, o).ifEmpty { return }
-        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) { app.velastream.engine.Ahead.fetch(f, seconds) }
+        scope.launch(Dispatchers.IO) { app.velastream.engine.Ahead.fetch(f, seconds) }
     }
 
     private fun startFormats(s: Stream, o: PlayOptions): List<app.velastream.engine.Format> {
@@ -468,6 +469,7 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
     }
 
     override fun load(s: Stream, o: PlayOptions) {
+        if (recovering?.isActive == true && recoverId != s.id) { recovering?.cancel(); recovering = null }
         // the same video again (fresh stream URLs) keeps the language you picked
         val audioLang = exo.trackSelectionParameters.preferredAudioLanguages.firstOrNull()?.takeIf { stream?.id == s.id }
         // and the quality picked in the player: fresh links after a refusal (or a lost network) went back to Auto,
@@ -828,6 +830,7 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
     }
 
     override fun stop() {
+        recovering?.cancel(); recovering = null; recoverId = null
         sabr?.close(); sabr = null
         exo.stop()
         exo.clearMediaItems()
@@ -841,7 +844,15 @@ class AndroidPlayer(private val ctx: Context) : VideoPlayer {
         val owner = shown.maxByOrNull { it.width.toLong() * it.height } ?: views.lastOrNull() ?: return
         for (v in views) if (v !== owner && v.player != null) v.player = null
         if (owner.player !== exo) owner.player = exo
-        if (view !== owner) { view = owner; captions = owner.overlayFrameLayout?.let { o -> (0 until o.childCount).map { o.getChildAt(it) }.filterIsInstance<SubtitleView>().firstOrNull() } ?: captions }
+        if (view !== owner) {
+            view = owner
+            val sub = owner.overlayFrameLayout?.let { o -> (0 until o.childCount).map { o.getChildAt(it) }.filterIsInstance<SubtitleView>().firstOrNull() }
+            if (sub != null) {
+                captions = sub
+                sub.youTubeLook()
+                sub.setCues(placed(exo.currentCues.cues))
+            }
+        }
     }
 
     @Composable

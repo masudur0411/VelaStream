@@ -86,11 +86,7 @@ fun WatchSheet(app: AppState, expanded: Boolean, barPx: Int) {
     val nav = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(d)
     val full by remember { androidx.compose.runtime.derivedStateOf { f.value < 0.02f } }
     val mini by remember { androidx.compose.runtime.derivedStateOf { f.value > 0.98f } }
-    val edgeBack = app.platform.name == "ios" && expanded && !app.fullscreen
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (edgeBack) Modifier.edgeSwipe({ held = true; scope.launch { f.snapTo(it) } }) { go ->
-        held = false
-        if (go) app.back(hooks = false) else scope.launch { f.animateTo(0f, settle) }
-    } else Modifier)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val miniH = with(d) { MINI_H.toPx() }
         val miniW = miniH * 16f / 9f

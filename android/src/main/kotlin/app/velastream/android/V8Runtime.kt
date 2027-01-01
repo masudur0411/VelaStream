@@ -20,7 +20,7 @@ class V8Runtime(private val thread: CoroutineDispatcher, heapMb: Long) : JsRunti
         val available: Boolean by lazy { runCatching { System.loadLibrary("thv8"); true }.getOrDefault(false) }
     }
 
-    private var ptr = 0L
+    @Volatile private var ptr = 0L
     private val sync = HashMap<String, (Array<Any?>) -> Any?>()
     private val async = HashMap<String, suspend (Array<Any?>) -> Any?>()
     private val waits = ConcurrentHashMap<Int, Continuation<Unit>>()
@@ -43,7 +43,10 @@ class V8Runtime(private val thread: CoroutineDispatcher, heapMb: Long) : JsRunti
         val f = async[name]!!
         scope.launch {
             val r = runCatching { f(args) }
-            if (ptr != 0L) settle(ptr, id, r.getOrNull(), r.exceptionOrNull()?.let { it.toString() })
+            withContext(thread) {
+                val p = ptr
+                if (p != 0L) settle(p, id, r.getOrNull(), r.exceptionOrNull()?.let { it.toString() })
+            }
         }
     }
     @Suppress("unused") fun settled(id: Int, error: String?) {
@@ -65,6 +68,7 @@ class V8Runtime(private val thread: CoroutineDispatcher, heapMb: Long) : JsRunti
         suspendCancellableCoroutine<Unit> { c ->
             val id = nextWait++
             waits[id] = c
+            c.invokeOnCancellation { waits.remove(id) }
             try {
                 eval(ptr, "Promise.resolve().then(()=>($code)).then(()=>__settled($id),e=>__settled($id,String(e&&e.stack||e)))", name)
             } catch (e: Throwable) { waits.remove(id); c.resumeWithException(e) }
@@ -72,8 +76,10 @@ class V8Runtime(private val thread: CoroutineDispatcher, heapMb: Long) : JsRunti
     }
 
     override fun close() {
-        val p = ptr
-        ptr = 0L
-        scope.launch { if (p != 0L) destroy(p) }
+        scope.launch {
+            val p = ptr
+            ptr = 0L
+            if (p != 0L) destroy(p)
+        }
     }
 }

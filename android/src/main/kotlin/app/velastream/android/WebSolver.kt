@@ -28,7 +28,7 @@ import kotlin.coroutines.resume
  * never keeps the other videos from playing.
  */
 class WebSolver(private val context: Context) : JsSolver {
-    private var web: WebView? = null
+    @Volatile private var web: WebView? = null
     private var libLoaded = false
     private val lock = Mutex()
 

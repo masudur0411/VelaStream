@@ -37,7 +37,7 @@ android {
     sourceSets["main"].java.srcDirs("src/main/kotlin", "../common/src", "../common/jvm")
     sourceSets["test"].java.srcDirs("src/test/kotlin", "../common/test")
     sourceSets["main"].assets.srcDirs("../common/fonts", "../common/ejs", "../common/sabr")
-    androidResources.ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!lite"
+    androidResources.ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!lite:!*.mjs:!*.md:!build.txt:!LICENSES.txt:!sabr-lite*:!Pretendard-OFL.txt"
     androidResources.noCompress += listOf("wav")
 
     signingConfigs {

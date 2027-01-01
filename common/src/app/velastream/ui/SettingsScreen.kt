@@ -415,9 +415,8 @@ private fun SettingsRows(
                 Seg(tr("Text size"), "${sizes.firstOrNull { it.first == s.textScale }?.first ?: 1f}", sizes.map { "${it.first}" to it.second }) { c -> set { it.copy(textScale = c.toFloat()) } }
             }
         }
-        // computers too: a mini PC under the TV driven by a remote (#422); there Automatic is off
-        if (android || app.platform.name == "desktop") r.row("display", tr("TV mode")) {
-            val modes = if (android) listOf("0" to tr("Automatic"), "1" to tr("On"), "2" to tr("Off")) else listOf("0" to tr("Off"), "1" to tr("On"))
+        if (android) r.row("display", tr("TV mode")) {
+            val modes = listOf("0" to tr("Automatic"), "1" to tr("On"), "2" to tr("Off"))
             Seg(tr("TV mode"), "${s.tvMode}", modes) { c -> set { it.copy(tvMode = c.toInt()) } }
         }
         if (touch) r.row("display", tr("Hide the tabs while scrolling") + tr("The tabs and the top bar slide away as you scroll down")) {
@@ -438,7 +437,7 @@ private fun SettingsRows(
         }
         if (app.platform.touch) r.row("display", tr("Tab bar") + " navigation bottom material floating youtube") {
             Choice(tr("Tab bar"), when (s.phoneBar) { "m3" -> tr("Material"); "yt" -> "YouTube"; "fl" -> tr("Floating"); else -> tr("Automatic") },
-                listOf("" to tr("Automatic"), "fl" to tr("Floating"), "yt" to "YouTube", "m3" to tr("Material")).filter { it.first != "m3" || app.platform.name != "ios" }) { c -> set { it.copy(phoneBar = c) } }
+                listOf("" to tr("Automatic"), "fl" to tr("Floating"), "yt" to "YouTube", "m3" to tr("Material"))) { c -> set { it.copy(phoneBar = c) } }
         }
         r.row("display", tr("Beside the video") + tr("Comments") + tr("Up next")) {
             Choice(tr("Beside the video"), tr(if (s.sideTab == "comments") "Comments" else "Up next"),
@@ -871,27 +870,6 @@ private fun SettingsRows(
                     singleLine = true, label = { Text(tr("Model")) }, placeholder = { Text("gpt-4o-mini, gemini-2.5-flash, llama3.2…") })
             }
         }
-        // extensions: tools fetched only when asked, from their own makers (on a computer: yt-dlp)
-        if (YtDlpExt.available(app)) {
-            r.group("integrations", tr("Extensions"))
-            r.row("integrations", "yt-dlp " + tr("Extensions") + " download extension plugin") {
-                LaunchedEffect(Unit) { YtDlpExt.check(app) }
-                val ver by YtDlpExt.version.collectAsState()
-                val busy by YtDlpExt.busy.collectAsState()
-                Column(Modifier.fillMaxWidth()) {
-                    SItem("yt-dlp", when {
-                        busy.isNotEmpty() -> busy
-                        ver == null -> "…"
-                        ver!!.isEmpty() -> tr("Not installed. Adds \"Download with yt-dlp\" to the video menu, in any quality yt-dlp offers. Downloaded from github.com/yt-dlp when you install it")
-                        else -> tr("Installed: {v}. \"Download with yt-dlp\" is in the video menu; files go to Downloads").replace("{v}", ver!!)
-                    }) { if (ver.isNullOrEmpty()) YtDlpExt.install(app) else YtDlpExt.update(app) }
-                    if (!ver.isNullOrEmpty()) Row(Modifier.padding(start = 12.dp)) {
-                        TextButton(onClick = { YtDlpExt.update(app) }, enabled = busy.isEmpty()) { Text(tr("Update")) }
-                        TextButton(onClick = { YtDlpExt.remove(app) }, enabled = busy.isEmpty()) { Text(tr("Remove")) }
-                    }
-                }
-            }
-        }
         // ------------------------------------------------------------------ wellbeing
         r.row("wellbeing", tr("Watch time") + " stats statistics recap") {
             val st by app.store.stats.state.collectAsState()
@@ -956,9 +934,6 @@ private fun SettingsRows(
         }
         if (app.platform.canStayOnTop) r.row("system", tr("Always on top") + " window top over pin float") {
             Toggle(tr("Always on top"), tr("The VelaStream window stays over the other windows"), s.onTop) { b -> set { it.copy(onTop = b) } }
-        }
-        if (app.platform.name == "desktop") r.row("system", tr("Discord Rich Presence") + " discord rpc activity game status watch listen playing") {
-            Toggle(tr("Discord Rich Presence"), tr("Share what you're watching or listening to with Discord"), s.discordRpc) { b -> set { it.copy(discordRpc = b) } }
         }
         // ------------------------------------------------------------------ about
         if (!app.platform.touch && !app.platform.tv) {

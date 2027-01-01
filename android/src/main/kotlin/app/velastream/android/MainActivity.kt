@@ -111,7 +111,10 @@ class MainActivity : ComponentActivity() {
         val (bytes, done) = pendingSave ?: return@registerForActivityResult
         pendingSave = null
         if (uri == null) return@registerForActivityResult done(false)
-        done(runCatching { contentResolver.openOutputStream(uri)!!.use { it.write(bytes) } }.isSuccess)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val ok = runCatching { contentResolver.openOutputStream(uri)!!.use { it.write(bytes) } }.isSuccess
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { done(ok) }
+        }
     }
     private val opener = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val done = pendingOpen ?: return@registerForActivityResult
