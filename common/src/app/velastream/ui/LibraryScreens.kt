@@ -185,8 +185,8 @@ fun SubsScreen(app: AppState) {
                                 val ring = when {
                                     picked -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary)
                                     cid in fresh -> androidx.compose.ui.graphics.Brush.sweepGradient(listOf(
-                                        androidx.compose.ui.graphics.Color(0xFF3EA6FF), androidx.compose.ui.graphics.Color(0xFFB57BFF),
-                                        androidx.compose.ui.graphics.Color(0xFFFF5C8A), androidx.compose.ui.graphics.Color(0xFF3EA6FF)))
+                                        EmeraldBright, GoldBright,
+                                        Emerald, EmeraldBright))
                                     else -> null
                                 }
                                 // the new-upload ring turns slowly, as a story ring; picked, the picture gives a little bounce
@@ -545,7 +545,7 @@ private fun YouPage(app: AppState, lib: app.velastream.data.Library, downloads: 
         item { Spacer(Modifier.height(12.dp)) }
         // the rest as a plain list, as YouTube's
         item {
-          Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(Round(24.dp)).background(c.surfaceContainer).padding(vertical = 6.dp)) {
+          Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().liquidGlassCard(Round(24.dp)).padding(vertical = 6.dp)) {
             if (app.platform.canDownload) YouRow(Sym.DownloadForOffline.outline, tr("Downloads"), downloads) { app.go(Screen.Downloads) }
             YouRow(Sym.BarChart.outline, tr("Recap"), monthName(Sys.today().take(7))) { app.go(Screen.Stats) }
             YouRow(Sym.Psychology.outline, tr("What VelaStream learned about you")) { app.go(Screen.Learned) }

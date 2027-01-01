@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /** A newer version is out: get it now, later, or never for this one. */
@@ -37,6 +38,11 @@ internal fun UpdateDialog(app: AppState, r: app.velastream.engine.Remote.Release
     LaunchedEffect(Unit) { repeat(5) { delay(120); if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect } }
     AlertDialog(
         onDismissRequest = { if (got == null) app.update = null },
+        containerColor = Color(0xEC121518),
+        titleContentColor = Color.White,
+        textContentColor = Color.White.copy(alpha = 0.86f),
+        iconContentColor = EmeraldBright,
+        shape = Round(28.dp),
         title = { Text(tr("VelaStream {v} is out").replace("{v}", r.version)) },
         text = {
             Column {
@@ -79,6 +85,11 @@ internal fun DiscordDialog(app: AppState) {
     LaunchedEffect(Unit) { repeat(5) { delay(120); if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect } }
     AlertDialog(
         onDismissRequest = done,
+        containerColor = Color(0xEC121518),
+        titleContentColor = Color.White,
+        textContentColor = Color.White.copy(alpha = 0.86f),
+        iconContentColor = EmeraldBright,
+        shape = Round(28.dp),
         icon = { Icon(Sym.Comment.outline, null) },
         title = { Text(tr("Join us on Discord")) },
         text = { Text(tr("VelaStream has a Discord server: ask for help, report a bug, suggest a feature and hear about new versions first. It's still small, so what you say there shapes the app.")) },
@@ -93,6 +104,11 @@ internal fun CrashDialog(app: AppState, report: String) {
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
     AlertDialog(
         onDismissRequest = { app.crash = null },
+        containerColor = Color(0xEC121518),
+        titleContentColor = Color.White,
+        textContentColor = Color.White.copy(alpha = 0.86f),
+        iconContentColor = EmeraldBright,
+        shape = Round(28.dp),
         icon = { Icon(Sym.Comment.outline, null) },
         title = { Text(tr("VelaStream closed unexpectedly")) },
         text = { Text(tr("Last time VelaStream closed on an error. Copy the report and paste it into a bug report on GitHub or Discord, so it can be fixed.")) },
@@ -106,6 +122,10 @@ internal fun CrashDialog(app: AppState, report: String) {
 internal fun ImportAskDialog(ask: ImportAsk) {
     AlertDialog(
         onDismissRequest = { ask.answer(false) },
+        containerColor = Color(0xEC121518),
+        titleContentColor = Color.White,
+        textContentColor = Color.White.copy(alpha = 0.86f),
+        shape = Round(28.dp),
         title = { Text(tr("Import")) },
         text = {
             Column {
@@ -124,6 +144,11 @@ internal fun ImportAskDialog(ask: ImportAsk) {
 internal fun ReminderDialog(app: AppState, msg: String) {
     AlertDialog(
         onDismissRequest = { app.reminder = null },
+        containerColor = Color(0xEC121518),
+        titleContentColor = Color.White,
+        textContentColor = Color.White.copy(alpha = 0.86f),
+        iconContentColor = EmeraldBright,
+        shape = Round(28.dp),
         icon = { Icon(Sym.Wellbeing.outline, null) },
         title = { Text(tr("Wellbeing")) },
         text = { Text(msg) },

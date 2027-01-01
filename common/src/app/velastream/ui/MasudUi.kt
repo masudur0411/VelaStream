@@ -1,13 +1,32 @@
 package app.velastream.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.masud.basic.MasudProgressDefaults
@@ -27,17 +46,185 @@ import ui.masud.effect.glow.masudPressGlow as baseMasudPressGlow
 import ui.masud.effect.glow.rememberMasudGlowState as baseRememberMasudGlowState
 import ui.masud.effect.overscroll.ProvideMasudOverscroll as BaseProvideMasudOverscroll
 import ui.masud.theme.ColorSchemeMode
+import ui.masud.theme.MasudGlass
+import ui.masud.theme.MasudGlassStyle
 import ui.masud.theme.MasudMaterials as BaseMasudMaterials
 import ui.masud.theme.MasudTheme as BaseMasudTheme
 import ui.masud.theme.ThemeController
 import ui.masud.theme.masudGlassMaterials as baseMasudGlassMaterials
 
-// Centralized Masud UI adapter used across all VelaStream screens.
+// Centralized Masud UI + Kyant0/AndroidLiquidGlass adapter used across all VelaStream screens.
 typealias MasudBackdrop = BaseMasudBackdrop
 typealias MasudGlowState = BaseMasudGlowState
 typealias MasudThemeController = ThemeController
 typealias MasudColorSchemeMode = ColorSchemeMode
 typealias MasudMaterials = BaseMasudMaterials
+
+/** Live backdrop shared across floating Liquid Glass surfaces (max 2-3 live surfaces visible at once). */
+val LocalLiquidGlassBackdrop = staticCompositionLocalOf<MasudBackdrop?> { null }
+
+/** Standard iOS-style bouncy spring (falls back to quick fade/snap when reduced motion is enabled). */
+fun <T> liquidGlassSpring(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    if (Moving.level >= 2) tween(90) else spring(dampingRatio = 0.6f, stiffness = 300f)
+
+@Composable
+fun ProvideLiquidGlassBackdrop(backdrop: MasudBackdrop?, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalLiquidGlassBackdrop provides backdrop, content = content)
+}
+
+/**
+ * Unified iOS 26-style Liquid Glass surface backed by Kyant0/AndroidLiquidGlass (`com.kyant.backdrop`).
+ * Combines backdrop blur + saturation boost, edge refraction/lensing, 1dp specular top/leading rim highlight,
+ * dark readability tint, soft drop shadow, inner top glow, and bouncy spring press feedback.
+ */
+@Composable
+fun LiquidGlassSurface(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp? = 22.dp,
+    tint: Color? = null,
+    blurRadius: Dp = 22.dp,
+    refractionStrength: Float = 1f,
+    thick: Boolean = false,
+    live: Boolean = true,
+    backdrop: MasudBackdrop? = LocalLiquidGlassBackdrop.current,
+    interactionSource: InteractionSource? = null,
+    shadowElevation: Dp = 14.dp,
+    rimAlpha: Float = 1f,
+    contentAlignment: Alignment = Alignment.Center,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val shape = remember(cornerRadius) { if (cornerRadius == null) CircleShape else Round(cornerRadius) }
+    val pressedState = interactionSource?.collectIsPressedAsState()
+    val pressed = pressedState?.value == true
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = liquidGlassSpring(),
+        label = "glassScale",
+    )
+    val rimBoost by animateFloatAsState(
+        targetValue = if (pressed) 1.35f else 1f,
+        animationSpec = liquidGlassSpring(),
+        label = "glassRim",
+    )
+
+    val topRim = (if (isDark) 0.42f else 0.72f) * rimAlpha * rimBoost
+    val midRim = (if (isDark) 0.12f else 0.25f) * rimAlpha
+    val botRim = (if (isDark) 0.22f else 0.40f) * rimAlpha
+    val rimBrush = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = topRim.coerceIn(0f, 0.95f)),
+            Color.White.copy(alpha = midRim.coerceIn(0f, 0.6f)),
+            Color.White.copy(alpha = botRim.coerceIn(0f, 0.75f)),
+        ),
+    )
+
+    val resolvedTint = tint ?: if (isDark) Color(0x52000000) else Color(0x5CFFFFFF)
+    val fallbackBg = tint?.copy(alpha = (tint.alpha + 0.55f).coerceAtMost(0.92f))
+        ?: if (isDark) Color(0xE014161B) else Color(0xEBFAFBF9)
+
+    val shellMod = modifier
+        .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+        .let {
+            if (shadowElevation > 0.dp) it.shadow(
+                elevation = shadowElevation,
+                shape = shape,
+                ambientColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.12f),
+                spotColor = Color.Black.copy(alpha = if (isDark) 0.42f else 0.18f),
+            ) else it
+        }
+
+    val activeStyle = when {
+        thick -> MasudGlassStyle.Thick
+        refractionStrength > 0.35f -> MasudGlassStyle.Regular
+        else -> MasudGlassStyle.Frosted
+    }
+    val useLive = live && backdrop != null && blurRadius > 0.dp
+
+    if (useLive) {
+        val material = remember(activeStyle, resolvedTint, fallbackBg) {
+            MasudGlass(style = activeStyle, tint = resolvedTint, adaptive = true, fallback = fallbackBg)
+        }
+        BaseMasudGlassSurface(
+            modifier = shellMod
+                .border(1.dp, rimBrush, shape)
+                .drawBehind {
+                    // Subtle inner top specular glow
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = if (isDark) 0.08f else 0.24f),
+                            0.35f to Color.Transparent,
+                        ),
+                    )
+                },
+            material = material,
+            backdrop = backdrop,
+            cornerRadius = cornerRadius,
+            interactionSource = interactionSource,
+            contentAlignment = contentAlignment,
+            content = content,
+        )
+    } else {
+        // Lightweight / fallback glass: semi-opaque dark surface + inner lensing gradient + 1dp specular rim
+        Box(
+            modifier = shellMod
+                .clip(shape)
+                .background(fallbackBg, shape)
+                .drawBehind {
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = if (isDark) 0.09f else 0.28f),
+                            0.45f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = if (isDark) 0.12f else 0.04f),
+                        ),
+                    )
+                }
+                .border(1.dp, rimBrush, shape),
+            contentAlignment = contentAlignment,
+            content = content,
+        )
+    }
+}
+
+/**
+ * Lightweight static Liquid Glass modifier for scrolling list items (Video cards, Library rows, Playlist cards, Chips).
+ * Uses zero live backdrop blur so scrolling stays 60fps on 6 GB Pad-class hardware while keeping the full
+ * iOS-style specular rim, inner top glow, dark readability tint, and optional emerald/gold accent.
+ */
+fun Modifier.liquidGlassCard(
+    shape: Shape,
+    selected: Boolean = false,
+    accentTint: Color? = null,
+    rimAlpha: Float = 1f,
+): Modifier = composed {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val base = when {
+        selected && accentTint != null -> accentTint.copy(alpha = if (isDark) 0.24f else 0.16f)
+        selected -> Emerald.copy(alpha = if (isDark) 0.22f else 0.14f)
+        isDark -> Color(0xD414161B)
+        else -> Color(0xE8F6F8F7)
+    }
+    val topRimColor = if (selected) (accentTint ?: EmeraldBright).copy(alpha = 0.65f * rimAlpha)
+        else Color.White.copy(alpha = (if (isDark) 0.26f else 0.65f) * rimAlpha)
+    val botRimColor = if (selected) GoldBright.copy(alpha = 0.28f * rimAlpha)
+        else Color.White.copy(alpha = (if (isDark) 0.09f else 0.25f) * rimAlpha)
+    this
+        .clip(shape)
+        .background(base, shape)
+        .drawBehind {
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (isDark) 0.07f else 0.22f),
+                    0.5f to Color.Transparent,
+                ),
+            )
+        }
+        .border(
+            width = 0.9.dp,
+            brush = Brush.verticalGradient(listOf(topRimColor, Color.White.copy(alpha = 0.05f * rimAlpha), botRimColor)),
+            shape = shape,
+        )
+}
 
 @Composable
 fun MasudTheme(

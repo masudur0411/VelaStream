@@ -97,10 +97,22 @@ fun RoundIcon(
 ) {
     val c = MaterialTheme.colorScheme
     Box(
-        modifier.size(size).tvClickable(CircleShape, sink = 0.9f, onClick = onClick).clip(CircleShape).background(if (on) accentSoft else c.surfaceVariant),
+        modifier.size(maxOf(size, 48.dp))
+            .tvClickable(CircleShape, sink = 0.94f, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, Modifier.size(size * 0.5f), tint = if (on) accent else if (tint != Color.Unspecified) tint else c.onSurface)
+        Box(
+            Modifier.size(size)
+                .liquidGlassCard(
+                    shape = CircleShape,
+                    selected = on,
+                    accentTint = if (on) EmeraldBright.copy(alpha = 0.25f) else Color.Transparent,
+                    rimAlpha = if (on) 0.55f else 0.30f,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, label, Modifier.size(size * 0.5f), tint = if (on) EmeraldBright else if (tint != Color.Unspecified) tint else Color.White)
+        }
     }
 }
 

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -117,29 +118,41 @@ fun ToastHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
                             },
                         ) { _, dx -> scope.launch { drag.snapTo(drag.value + dx) } }
                     }
-                    .shadow(12.dp, Round(20.dp))
-                    .clip(Round(20.dp)).background(c.inverseSurface)
-                    .heightIn(min = 52.dp).padding(start = 14.dp, end = if (action != null) 6.dp else 18.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .shadow(16.dp, Round(22.dp))
             ) {
-                Box(Modifier.size(30.dp).clip(CircleShape).background(c.inversePrimary.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-                    Icon(toastIcon(msg, action), null, Modifier.size(18.dp), tint = c.inversePrimary)
-                }
-                Text(msg, color = c.inverseOnSurface, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (action != null) Box(contentAlignment = Alignment.Center,
-                    modifier = Modifier.clip(Round(14.dp)).tvClickable(Round(14.dp)) { d.performAction() }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val ring = c.inversePrimary
-                        if (d.visuals.duration == SnackbarDuration.Long) Box(Modifier.size(16.dp).drawBehind {
-                            drawCircle(ring.copy(alpha = 0.25f), style = Stroke(2.dp.toPx()))
-                            drawArc(ring, -90f, 360f * left.value, false, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
-                                topLeft = Offset.Zero, size = size)
-                        })
-                        Text(action, color = c.inversePrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                            modifier = Modifier.padding(start = 8.dp))
+                LiquidGlassSurface(
+                    cornerRadius = 22.dp,
+                    blurRadius = 20.dp,
+                    refractionStrength = 0.7f,
+                    shadowElevation = 0.dp,
+                    tint = Color(0xCC111417),
+                    rimAlpha = 0.45f,
+                ) {
+                    Row(
+                        Modifier.heightIn(min = 52.dp)
+                            .padding(start = 14.dp, end = if (action != null) 6.dp else 18.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(EmeraldBright.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+                            Icon(toastIcon(msg, action), null, Modifier.size(18.dp), tint = EmeraldBright)
+                        }
+                        Text(msg, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, maxLines = 3,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        if (action != null) Box(contentAlignment = Alignment.Center,
+                            modifier = Modifier.clip(Round(14.dp)).tvClickable(Round(14.dp)) { d.performAction() }
+                                .padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val ring = EmeraldBright
+                                if (d.visuals.duration == SnackbarDuration.Long) Box(Modifier.size(16.dp).drawBehind {
+                                    drawCircle(ring.copy(alpha = 0.25f), style = Stroke(2.dp.toPx()))
+                                    drawArc(ring, -90f, 360f * left.value, false, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
+                                        topLeft = Offset.Zero, size = size)
+                                })
+                                Text(action, color = EmeraldBright, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                                    modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
                     }
                 }
             }

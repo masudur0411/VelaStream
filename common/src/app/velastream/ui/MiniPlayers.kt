@@ -171,94 +171,84 @@ internal fun MiniPlayer(app: AppState) {
     // flat only on YouTube's flat tab bar: a floating card stays on the floating bar
     val barPick = app.store.settings.state.collectAsState().value.phoneBar
     val ytMini = !app.platform.tv && (barPick == "yt" || (barPick == "" && LocalLook.current == 4))
-    Column(Modifier.fillMaxWidth().onSizeChanged { wide = it.width.toFloat().coerceAtLeast(1f) }
-        .graphicsLayer { translationX = slide.value; alpha = 1f - (kotlin.math.abs(slide.value) / wide).coerceIn(0f, 1f) * 0.9f }
-        .pointerInput(v.id) {
-            var up = 0f
-            detectDragGestures(
-                onDragStart = { up = 0f },
-                onDrag = { change, d ->
-                    change.consume()
-                    up += d.y
-                    scope.launch { slide.snapTo(slide.value + d.x) }
-                },
-                onDragCancel = { scope.launch { slide.animateTo(0f, tween(Motion.SHORT)) } },
-                onDragEnd = {
-                    scope.launch {
-                        when {
-                            kotlin.math.abs(slide.value) > wide * 0.35f -> {
-                                val dir = if (slide.value > 0) 1f else -1f
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
-                                slide.animateTo(dir * wide, tween(Motion.SHORT, easing = Motion.emphasizedOut))
-                                // a song as a video: sideways closes it (the next one is in the bar's player)
-                                app.playback.close()
+    LiquidGlassSurface(
+        modifier = Modifier.fillMaxWidth().onSizeChanged { wide = it.width.toFloat().coerceAtLeast(1f) }
+            .graphicsLayer { translationX = slide.value; alpha = 1f - (kotlin.math.abs(slide.value) / wide).coerceIn(0f, 1f) * 0.9f }
+            .pointerInput(v.id) {
+                var up = 0f
+                detectDragGestures(
+                    onDragStart = { up = 0f },
+                    onDrag = { change, d ->
+                        change.consume()
+                        up += d.y
+                        scope.launch { slide.snapTo(slide.value + d.x) }
+                    },
+                    onDragCancel = { scope.launch { slide.animateTo(0f, tween(Motion.SHORT)) } },
+                    onDragEnd = {
+                        scope.launch {
+                            when {
+                                kotlin.math.abs(slide.value) > wide * 0.35f -> {
+                                    val dir = if (slide.value > 0) 1f else -1f
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
+                                    slide.animateTo(dir * wide, tween(Motion.SHORT, easing = Motion.emphasizedOut))
+                                    app.playback.close()
+                                }
+                                up < -40.dp.toPx() && kotlin.math.abs(slide.value) < 48.dp.toPx() -> {
+                                    slide.snapTo(0f)
+                                    if (app.playback.song != null) app.go(Screen.NowPlaying) else app.go(Screen.Watch(v.id))
+                                }
+                                else -> slide.animateTo(0f, liquidGlassSpring())
                             }
-                            up < -40.dp.toPx() && kotlin.math.abs(slide.value) < 48.dp.toPx() -> {
-                                slide.snapTo(0f)
-                                if (app.playback.song != null) app.go(Screen.NowPlaying) else app.go(Screen.Watch(v.id))
-                            }
-                            else -> slide.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 600f))
                         }
-                    }
-                },
-            )
-        }
-        // Floating rounded Liquid Glass pill matching PhoneBar (always floating above the tab bar)
-        .padding(start = BAR_SIDE, end = BAR_SIDE, bottom = 6.dp)
-        .shadow(14.dp, Round(26.dp), ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.28f))
-        .clip(Round(26.dp))
-        .background(if (song != null) tone.copy(alpha = 0.86f) else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.84f))
-        .border(
-            width = 0.9.dp,
-            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.48f), Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.26f)),
-            ),
-            shape = Round(26.dp),
-        )) {
+                    },
+                )
+            }
+            .padding(start = BAR_SIDE, end = BAR_SIDE, bottom = 6.dp),
+        cornerRadius = 26.dp,
+        tint = if (song != null) tone.copy(alpha = 0.42f) else null,
+        blurRadius = 24.dp,
+        refractionStrength = 1f,
+        shadowElevation = 16.dp,
+    ) {
+      Column(Modifier.fillMaxWidth()) {
       CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides (if (song != null) Color.White else androidx.compose.material3.LocalContentColor.current)) {
         Row(
             Modifier.fillMaxWidth().tvClickable(Round(0.dp)) { if (song != null) app.go(Screen.NowPlaying) else app.go(Screen.Watch(v.id)) }.padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (song != null) SongCover(song, Modifier.padding(8.dp).size(44.dp).clip(Round(8.dp)))
-            // the video itself keeps playing in the bar, as YouTube's (the thumbnail under it until the picture comes)
+            if (song != null) SongCover(song, Modifier.padding(8.dp).size(44.dp).clip(Round(10.dp)))
             else Box(Modifier.padding(6.dp).width(104.dp).aspectRatio(16f / 9f).clip(Round(14.dp)).background(Color.Black)) {
                 if (!app.store.settings.value.hideThumbs) Img(v.thumb, Modifier.fillMaxSize())
                 if (st.videoId == v.id) app.player.View(Modifier.fillMaxSize())
             }
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(v.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // a song that couldn't load says why there (#491); Play tries again
                 val failed = if (song != null) app.playback.songFailed() else null
                 if (failed != null) Text(failed, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 else if (song != null) MiniLyricLine(app, song, v.author, color = Color.White.copy(alpha = 0.72f))
                 else Text(v.author, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             if (song != null) {
-                // a song liked on the web is only a liked song: its heart is red here too (#560)
                 val liked = rememberSongLiked(app, song.id)
                 IconButton(onClick = { toggleSongLike(app, song) }) {
-                    Icon(if (liked) Sym.Favorite.fill else Sym.Favorite.outline, tr("Like"), tint = if (liked) Red else Color.White)
+                    Icon(if (liked) Sym.Favorite.fill else Sym.Favorite.outline, tr("Like"), tint = if (liked) GoldBright else Color.White)
                 }
             }
-            // play / pause in a filled circle: the button the thumb looks for
             Box(Modifier.padding(horizontal = 2.dp).size(42.dp).clip(CircleShape)
-                .background(if (song != null) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.primaryContainer)
+                .background(if (song != null) Color.White.copy(alpha = 0.22f) else Emerald.copy(alpha = 0.24f))
                 .tvClickable(CircleShape) { if (st.playing) app.player.pause() else app.player.play() }, contentAlignment = Alignment.Center) {
-                // a song still being asked for (#491): a spinner, so Play is seen to do something
                 if (song != null && app.playback.loading && !st.playing) MasudProgressRing(progress = null, size = 20.dp, color = Color.White, strokeWidth = 2.dp)
                 else Icon(if (st.playing) Sym.Pause.fill else Sym.PlayArrow.fill, tr(if (st.playing) "Pause" else "Play"),
-                    tint = if (song != null) Color.White else MaterialTheme.colorScheme.onPrimaryContainer)
+                    tint = if (song != null) Color.White else EmeraldBright)
             }
             if (song == null && app.playback.next != null) IconButton(onClick = { app.playback.nextVideo() }) { Icon(Sym.SkipNext.fill, tr("Next")) }
             if (song == null) IconButton(onClick = { app.playback.close() }) { Icon(Sym.Close.fill, tr("Close")) }
         }
-        // a song: a thin white line along the bottom inside the card; a video: the red one across it
-        // filling from the left in every language, as the seek bar (#390)
         if (st.durationMs > 0) {
-            if (song != null) PlayedLine(app, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 3.dp).fillMaxWidth().height(2.dp).clip(Round(1.dp)).background(Color.White.copy(alpha = 0.25f)), Color.White)
-            else PlayedLine(app, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp).fillMaxWidth().height(3.dp).clip(Round(2.dp)).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)), Red, 2.dp)
+            if (song != null) PlayedLine(app, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 3.dp).fillMaxWidth().height(2.dp).clip(Round(1.dp)).background(Color.White.copy(alpha = 0.25f)), GoldBright)
+            else PlayedLine(app, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp).fillMaxWidth().height(3.dp).clip(Round(2.dp)).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)), EmeraldBright, 2.dp)
         }
+      }
       }
     }
 }

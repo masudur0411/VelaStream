@@ -127,8 +127,8 @@ fun VideoRow(v: Video, app: AppState, queue: List<Video> = emptyList(), earlier:
 @Composable
 fun ChannelRow(c: Channel, app: AppState) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(Round(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            .liquidGlassCard(Round(24.dp))
             .tvClickable(Round(24.dp)) { app.go(Screen.Channel(c.id, c.name)) }.padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

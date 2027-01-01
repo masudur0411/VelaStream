@@ -45,7 +45,7 @@ fun Sheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     title: String? = null,
     count: String? = null,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = Color(0xEB121518),
     shape: Shape = Round(topStart = 28.dp, topEnd = 28.dp),
     /** keep clear of the video at the top: the sheet stops under it and the video is not dimmed */
     belowVideo: Boolean = false,
@@ -56,19 +56,20 @@ fun Sheet(
     val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(dens)
     val cap = if (belowVideo && win.height > win.width) with(dens) { (win.height - statusTop - win.width * 9 / 16).toDp() - 8.dp } else null
     val open = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { open.animateTo(1f, spring(0.8f, 220f)) }
+    val springSpec = liquidGlassSpring<Float>()
+    LaunchedEffect(Unit) { open.animateTo(1f, springSpec) }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         containerColor = containerColor,
         shape = shape,
-        scrimColor = if (cap != null) Color.Transparent else androidx.compose.material3.BottomSheetDefaults.ScrimColor,
+        scrimColor = if (cap != null) Color.Transparent else Color.Black.copy(alpha = 0.62f),
         dragHandle = {
-            val c = MaterialTheme.colorScheme
             Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
                 // the grip: narrow as the sheet starts up, its full width once it has settled
                 Box(Modifier.graphicsLayer { scaleX = 0.5f + 0.5f * open.value }
-                    .size(width = 40.dp, height = 5.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.35f)))
+                    .size(width = 42.dp, height = 5.dp)
+                    .liquidGlassCard(CircleShape, rimAlpha = 0.45f))
             }
         },
     ) {

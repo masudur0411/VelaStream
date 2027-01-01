@@ -20,6 +20,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.RippleConfiguration
@@ -153,7 +154,7 @@ fun App(app: AppState) {
                     1 -> MasudColorSchemeMode.Light
                     else -> MasudColorSchemeMode.System
                 },
-                keyColor = Color(0xFF8E8E93),
+                keyColor = Emerald,
                 pureBlackDark = settings.nightTheme == 1,
             )
         }
@@ -178,8 +179,9 @@ fun App(app: AppState) {
             CompositionLocalProvider(
                 LocalPlatform provides app.platform,
                 androidx.compose.ui.platform.LocalHapticFeedback provides haptic,
-                // TV: buttons, tabs and menu rows the remote has selected glow teal, clearly enough for the sofa
-                LocalRippleConfiguration provides if (tv) RippleConfiguration(Teal, RippleAlpha(0.16f, 0.34f, 0.08f, 0.2f)) else LocalRippleConfiguration.current,
+                // Zero default Material blue in ripples: emerald on TV, crisp white/emerald on touch
+                LocalRippleConfiguration provides if (tv) RippleConfiguration(EmeraldBright, RippleAlpha(0.16f, 0.34f, 0.08f, 0.2f))
+                else RippleConfiguration(if (bg.luminance() < 0.5f) Color.White else Emerald, RippleAlpha(0.12f, 0.16f, 0.08f, 0.12f)),
                 // Arabic reads right to left: the whole layout mirrors, and so do the dialogs and sheets the app
                 // opens over it, which are composed outside the layout below (the seek bar stays left to right, #283, #390)
                 androidx.compose.ui.platform.LocalLayoutDirection provides
@@ -441,6 +443,7 @@ internal fun Shell(app: AppState) {
         }
     }
     val glassBackdrop = rememberMasudBackdrop(MaterialTheme.colorScheme.background)
+    ProvideLiquidGlassBackdrop(glassBackdrop) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(
         topBar = { if (showTop) Box(Modifier.clipToBounds().layout { m, c ->
@@ -448,7 +451,7 @@ internal fun Shell(app: AppState) {
             topScroll.state.heightOffsetLimit = -p.height.toFloat()
             val h = slidingBarHeight(p.height, topScroll.state.heightOffset)
             layout(p.width, h) { p.place(0, h - p.height) }
-        }) { TopBar(app, if (deskBar) deskMenu else if (railCollapsed) unfold else null, page = cur, depth = depth, tabs = !railShown) } },
+        }) { TopBar(app, if (deskBar) deskMenu else if (railCollapsed) unfold else null, page = cur, depth = depth, tabs = !railShown, scrolled = topScroll.state.contentOffset < -4f) } },
         snackbarHost = { ToastHost(app.snackbar) },
     ) { pad ->
         // Content extends behind the floating Liquid Glass tab bar so thumbnails blur & refract underneath it.
@@ -601,6 +604,7 @@ internal fun Shell(app: AppState) {
     if (shortsOver) Box(Modifier.fillMaxSize().padding(bottom = with(dens) { barPx.toDp() })
         .then(if (swipeBack) backSwipe else Modifier).graphicsLayer { translationX = edge.value * size.width }) { ShortsScreen(app) }
     }
+    }
 }
 
 internal fun Modifier.edgeSwipe(move: (Float) -> Unit, end: (go: Boolean) -> Unit) = pointerInput(Unit) {
@@ -680,19 +684,14 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
         else if (m3) Modifier.fillMaxWidth().background(c.surfaceContainer).windowInsetsPadding(NavigationBarDefaults.windowInsets)
         else Modifier.fillMaxWidth().windowInsetsPadding(NavigationBarDefaults.windowInsets).padding(start = BAR_SIDE, end = BAR_SIDE, top = 4.dp, bottom = 8.dp)) {
         CompositionLocalProvider(LocalM3Bar provides m3, LocalYtBar provides yt) {
-        MasudGlassSurface(
-            modifier = Modifier.fillMaxWidth().height(64.dp)
-                .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.24f))
-                .border(
-                    width = 0.9.dp,
-                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.62f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.34f)),
-                    ),
-                    shape = shape,
-                )
-                .padding(horizontal = 6.dp),
-            backdrop = backdrop,
+        LiquidGlassSurface(
+            modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 6.dp),
             cornerRadius = BAR_R,
+            blurRadius = 26.dp,
+            refractionStrength = 1f,
+            backdrop = backdrop,
+            shadowElevation = 18.dp,
+            rimAlpha = 1f,
         ) {
             // opening up slides the pages in from the right over the tabs; the back button slides them out again
             androidx.compose.animation.AnimatedContent(
@@ -705,11 +704,13 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
                 modifier = Modifier.fillMaxSize(),
                 label = "bar",
             ) { open ->
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    if (open && sub != null) {
+                val isDark = c.background.luminance() < 0.5f
+                if (open && sub != null) {
+                    val activeIdx = sub.indexOfFirst { it.screen == top }.coerceAtLeast(0)
+                    val slideIdx by animateFloatAsState(activeIdx.toFloat(), liquidGlassSpring(), label = "subPill")
+                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         val firstTab = tabs(app, phone = true).first().screen
-                        // the round back button at the left end, as Toss's
                         Box(
                             Modifier.padding(start = 8.dp, end = 4.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(c.onSurface.copy(alpha = 0.08f))
@@ -719,11 +720,24 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
                                 },
                             contentAlignment = Alignment.Center,
                         ) { Icon(Sym.ArrowBack.outline, tr("Back"), Modifier.size(22.dp), tint = c.onSurface) }
-                        for (t in sub) BarTab(t, sel = t.screen == top) { app.goUnder(root!!, t.screen) }
-                    } else {
-                        for (t in tabs(app, phone = true)) {
-                            val sel = t.screen.lit(root)
-                            BarTab(t, sel) { app.go(t.screen) }
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            SlidingGlassPill(count = sub.size, index = slideIdx, isDark = isDark)
+                            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                                for (t in sub) BarTab(t, sel = t.screen == top) { app.goUnder(root!!, t.screen) }
+                            }
+                        }
+                    }
+                } else {
+                    val list = tabs(app, phone = true)
+                    val activeIdx = list.indexOfFirst { it.screen.lit(root) }.coerceAtLeast(0)
+                    val slideIdx by animateFloatAsState(activeIdx.toFloat(), liquidGlassSpring(), label = "tabPill")
+                    Box(Modifier.fillMaxSize()) {
+                        SlidingGlassPill(count = list.size, index = slideIdx, isDark = isDark)
+                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                            for (t in list) {
+                                val sel = t.screen.lit(root)
+                                BarTab(t, sel) { app.go(t.screen) }
+                            }
                         }
                     }
                 }
@@ -733,81 +747,87 @@ private fun PhoneBar(app: AppState, root: Screen?, backdrop: MasudBackdrop? = nu
     }
 }
 
+@Composable
+private fun SlidingGlassPill(count: Int, index: Float, isDark: Boolean) {
+    if (count <= 0) return
+    Box(
+        Modifier.fillMaxSize().padding(vertical = 5.dp, horizontal = 3.dp).drawBehind {
+            val slotW = size.width / count
+            val pillW = (slotW - 4.dp.toPx()).coerceAtLeast(24.dp.toPx())
+            val x = index * slotW + (slotW - pillW) / 2f
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+            val tl = Offset(x, 0f)
+            val sz = androidx.compose.ui.geometry.Size(pillW, size.height)
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(
+                        if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.09f),
+                        if (isDark) Emerald.copy(alpha = 0.16f) else Emerald.copy(alpha = 0.12f),
+                    ),
+                ),
+                topLeft = tl, size = sz, cornerRadius = r,
+            )
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (isDark) 0.45f else 0.70f),
+                        EmeraldBright.copy(alpha = 0.26f),
+                    ),
+                ),
+                topLeft = tl, size = sz, cornerRadius = r,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx()),
+            )
+        },
+    )
+}
+
 /** the phone's bar is Material's flat one (Settings → Tab bar) */
 private val LocalM3Bar = androidx.compose.runtime.staticCompositionLocalOf { false }
 /** the phone's bar is YouTube's flat one */
 private val LocalYtBar = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
- * One tab of the phone's bar. Pressed as in YouTube's app: a grey circle swells behind the icon, which
- * dips and springs back when let go; the open one sits in a soft teal pill that grows in with a little
- * spring (the web's navPop).
+ * One tab of the phone's bar. Crisp white selected icon+label, 60% opacity unselected,
+ * with elastic press scale and shared sliding Liquid Glass pill behind it.
  */
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.BarTab(t: Tab, sel: Boolean, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
+    val isDark = c.background.luminance() < 0.5f
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val dip by animateFloatAsState(if (pressed) 0.86f else 1f,
-        if (pressed) tween(Motion.SHORT) else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
-    val shade by animateFloatAsState(if (pressed) 0.12f else 0f, tween(if (pressed) 90 else Motion.LONG))
-    val ink = c.onSurface
-    val pill by animateFloatAsState(if (sel) 1f else 0f,
-        if (sel) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(Motion.SHORT))
-    val m3 = LocalM3Bar.current
-    val yt = LocalYtBar.current
-    val pillInk = if (m3) c.secondaryContainer else c.primaryContainer
+    val dip by animateFloatAsState(if (pressed) 0.92f else 1f, liquidGlassSpring(), label = "tabDip")
     val masudGlow = rememberMasudGlowState()
-    val pillShape = Round(16.dp)
+    val pillShape = Round(18.dp)
+    val contentTint by androidx.compose.animation.animateColorAsState(
+        targetValue = if (sel) (if (isDark) Color.White else c.onSurface)
+        else (if (isDark) Color.White.copy(alpha = 0.60f) else c.onSurface.copy(alpha = 0.60f)),
+        animationSpec = tween(Motion.SHORT),
+        label = "tabTint",
+    )
     Column(
         Modifier.weight(1f).fillMaxHeight()
-            .masudPressDeform(scale = 0.90f)
+            .masudPressDeform(scale = 0.94f)
             .masudPressGlow(masudGlow, pillShape)
             .selectable(sel, interactionSource = touch, indication = null, role = Role.Tab, onClick = {
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onClick()
             }),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        // Liquid Glass active pill: glowing indigo-to-cyan sheen growing in with a spring
-        Box(
-            Modifier.size(width = if (m3) 64.dp else 58.dp, height = 34.dp).drawBehind {
-                val a = if (yt) shade else maxOf(pill.coerceIn(0f, 1f), shade)
-                if (a > 0.005f) {
-                    val p = pill.coerceIn(0f, 1.1f)
-                    val w = size.width * (if (shade > pill) 1f else 0.7f + 0.3f * p)
-                    val tl = Offset((size.width - w) / 2, 0f)
-                    val sz = androidx.compose.ui.geometry.Size(w, size.height)
-                    val cr = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-                    if (pill >= 0.05f && !yt) {
-                        val darkBar = c.background.luminance() < 0.5f
-                        drawRoundRect(
-                            color = (if (darkBar) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.08f)).copy(alpha = (if (darkBar) 0.16f else 0.08f) * a),
-                            topLeft = tl, size = sz, cornerRadius = cr,
-                        )
-                        drawRoundRect(
-                            color = Color.White.copy(alpha = (if (darkBar) 0.28f else 0.55f) * a),
-                            topLeft = tl, size = sz, cornerRadius = cr,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8.dp.toPx()),
-                        )
-                    } else {
-                        drawRoundRect(ink.copy(alpha = a.coerceAtMost(1f) * 0.14f), topLeft = tl, size = sz, cornerRadius = cr)
-                    }
-                }
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            // the outline fills in as the tab is chosen (a quick cross-fade, the filled one growing in), not a swap
-            val tint by androidx.compose.animation.animateColorAsState(if (sel) (if (m3) c.onSecondaryContainer else c.onPrimaryContainer) else c.onSurfaceVariant, tween(Motion.MEDIUM), label = "tint")
+        Box(Modifier.size(width = 58.dp, height = 28.dp), contentAlignment = Alignment.Center) {
             androidx.compose.animation.AnimatedContent(sel, transitionSpec = {
-                (fadeIn(tween(Motion.MEDIUM)) + scaleIn(spring(0.5f, Spring.StiffnessMedium), initialScale = if (targetState) 0.7f else 1f))
+                (fadeIn(tween(Motion.MEDIUM)) + scaleIn(spring(0.55f, Spring.StiffnessMedium), initialScale = if (targetState) 0.78f else 1f))
                     .togetherWith(fadeOut(tween(Motion.SHORT)))
             }, label = "tabIcon") { on ->
-                Icon(if (on) t.on else t.off, null, Modifier.size(24.dp).graphicsLayer { scaleX = dip; scaleY = dip }, tint = tint)
+                Icon(if (on) t.on else t.off, null, Modifier.size(23.dp).graphicsLayer { scaleX = dip; scaleY = dip }, tint = contentTint)
             }
         }
-        Text(t.label, fontSize = if (yt) 10.sp else if (m3) 12.sp else 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (sel) c.onSurface else c.onSurfaceVariant,
-            fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(top = if (m3) 4.dp else 3.dp, start = 2.dp, end = 2.dp))
+        Text(
+            t.label, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = contentTint,
+            fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
+        )
     }
 }
 

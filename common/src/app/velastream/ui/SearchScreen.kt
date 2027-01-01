@@ -7,6 +7,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import app.velastream.rec.Learn
@@ -149,7 +150,9 @@ fun SearchScreen(app: AppState, initial: String) {
             MasudSearchBar(
                 query = text,
                 onQueryChange = { text = it; if (it.isEmpty()) runCatching { focus.requestFocus() } },
-                modifier = Modifier.weight(1f).padding(end = 8.dp).focusRequester(focus),
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    .liquidGlassCard(CircleShape, accentTint = Color(0x28000000), rimAlpha = 0.32f)
+                    .focusRequester(focus),
                 placeholder = hint,
                 cancelText = tr("Clear"),
                 onSearch = { submit(text) },

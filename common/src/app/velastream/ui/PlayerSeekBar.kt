@@ -77,7 +77,7 @@ internal fun SeekBar(app: AppState, st: PlayerState, dragging: Float?, onDrag: (
         // live at the edge (the player stays a few seconds behind it): at the right end, not wandering with the buffer
         value = dragging ?: if (live && st.durationMs - st.positionMs < 30_000) 1f else (st.positionMs.toFloat() / st.durationMs).coerceIn(0f, 1f),
         buffered = if (live && st.durationMs - st.positionMs < 30_000) 1f else (st.bufferedMs.toFloat() / st.durationMs).coerceIn(0f, 1f),
-        color = Red, onDrag = onDrag, onDone = onDone,
+        color = EmeraldBright, onDrag = onDrag, onDone = onDone,
         modifier = Modifier.fillMaxWidth(),
         marks = chapters.drop(1).map { it.startMs.toFloat() / st.durationMs },
         heat = heat?.points ?: emptyList(),
@@ -255,9 +255,19 @@ internal fun Track(
             val p = m.measure(Constraints())
             layout(0, 0) { p.place((full * h - p.width / 2f).toInt().coerceIn(0, maxOf(0, full - p.width)), -p.height - 16.dp.roundToPx()) }
         }) { above(h) }
-        // the handle: 12dp, 20dp while dragging (YouTube's sizes)
-        val knob by androidx.compose.animation.core.animateDpAsState(if (held != null) 20.dp else if (active) 14.dp else 12.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 700f))
-        Box(Modifier.offset(x = maxWidth * shown - knob / 2).size(knob).background(color, CircleShape))
+        // the handle: glass capsule that expands while hovered or dragged
+        val knobW by androidx.compose.animation.core.animateDpAsState(if (held != null) 28.dp else if (active) 22.dp else 18.dp, liquidGlassSpring())
+        val knobH by androidx.compose.animation.core.animateDpAsState(if (held != null) 18.dp else if (active) 14.dp else 12.dp, liquidGlassSpring())
+        Box(
+            Modifier.offset(x = maxWidth * shown - knobW / 2)
+                .size(width = knobW, height = knobH)
+                .liquidGlassCard(
+                    shape = CircleShape,
+                    selected = held != null,
+                    accentTint = color.copy(alpha = if (held != null) 0.55f else 0.38f),
+                    rimAlpha = 0.85f,
+                )
+        )
     }
 }
 
@@ -271,7 +281,7 @@ internal fun BoxScope.SponsorPill(app: AppState, lifted: Boolean) {
     // placed by the player (bottom right on its left-to-right picture); read in the app's direction, so in Arabic the
     // message comes first and Undo after it (#390)
     Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = if (lifted) 76.dp else 16.dp)) { AppDirection { Row(
-        Modifier.clip(Round(18.dp)).background(Color(0xD91F1F1F)).border(1.dp, Color(0x33FFFFFF), Round(18.dp))
+        Modifier.liquidGlassCard(Round(18.dp), accentTint = Color(0x40000000), rimAlpha = 0.40f)
             .clickable { if (done != null) pb.undoSkip() else pb.skipSegment() }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -284,7 +294,7 @@ internal fun BoxScope.SponsorPill(app: AppState, lifted: Boolean) {
             else -> tr("Skip {n}").replace("{n}", name)
         }
         Text(text, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        if (done != null) Text("   " + tr("Undo"), color = Color(0xFF3EA6FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        if (done != null) Text("   " + tr("Undo"), color = EmeraldBright, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         else Icon(Sym.SkipNext.fill, null, tint = Color.White, modifier = Modifier.padding(start = 4.dp).size(18.dp))
     } } }
 }

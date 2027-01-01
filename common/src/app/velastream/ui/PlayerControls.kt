@@ -1060,9 +1060,17 @@ private fun TimePills(app: AppState, st: PlayerState, dragging: Float?, remainin
 @Composable
 private fun CenterButton(icon: ImageVector, label: String, size: Int, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(size.dp).graphicsLayer { alpha = if (enabled) 1f else 0.35f }.clip(CircleShape).background(Color(0x4D000000)).clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(size.dp)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.35f }
+            .liquidGlassCard(
+                shape = CircleShape,
+                selected = false,
+                accentTint = Color(0x33000000),
+                rimAlpha = 0.52f,
+            )
+            .tvClickable(CircleShape, sink = 0.94f, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size((size * 0.58f).dp)) }
+    ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size((size * 0.56f).dp)) }
 }
 
 // ---------------------------------------------------------------------- mouse and keyboard

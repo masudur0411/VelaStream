@@ -39,8 +39,10 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -182,30 +184,38 @@ fun Chip(selected: Boolean, onClick: () -> Unit, label: String, icon: androidx.c
     val c = MaterialTheme.colorScheme
     // YouTube's chips: rounded rectangles (a TV keeps the pills, easier to see from the sofa)
     val tvChip = LocalPlatform.current.tv
-    val shape = Round(50)
-    val fg by animateColorAsState(if (selected) c.surface else c.onSurface, tween(Motion.SHORT))
+    val shape = CircleShape
+    val fg by animateColorAsState(if (selected) Color.White else c.onSurface.copy(alpha = 0.88f), tween(Motion.SHORT))
     val pop = remember { Animatable(1f) }
     var was by remember { mutableStateOf(selected) }
     LaunchedEffect(selected) {
-        if (selected && !was && !tvChip) { pop.snapTo(0.9f); pop.animateTo(1f, spring(0.45f, Spring.StiffnessMedium)) }
+        if (selected && !was && !tvChip) { pop.snapTo(0.92f); pop.animateTo(1f, liquidGlassSpring()) }
         was = selected
     }
     Row(
         Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-            .height(if (tvChip) 36.dp else 34.dp).tvClickable(shape, sink = 0.94f, onClick = onClick).semantics { this.selected = selected }.clip(shape)
-            .let { m ->
-                if (selected) m.background(c.onSurface)
-                    .border(0.8.dp, Color.White.copy(alpha = 0.32f), shape)
-                else m.background(c.surfaceVariant.copy(alpha = 0.65f))
-                    .border(0.6.dp, Color.White.copy(alpha = 0.30f), shape)
-            }
-            .animateContentSize(spring(0.8f, Spring.StiffnessMediumLow))
-            .padding(horizontal = if (icon != null && label.isEmpty()) 10.dp else 14.dp),
+            .heightIn(min = 48.dp)
+            .tvClickable(shape, sink = 0.96f, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(vertical = if (tvChip) 6.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = fg)
-        if (icon != null && label.isNotEmpty()) Spacer(Modifier.width(6.dp))
-        if (label.isNotEmpty()) Text(label, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Row(
+            Modifier.height(if (tvChip) 36.dp else 34.dp)
+                .liquidGlassCard(
+                    shape = shape,
+                    selected = selected,
+                    accentTint = if (selected) EmeraldBright.copy(alpha = 0.28f) else GoldBright.copy(alpha = 0.08f),
+                    rimAlpha = if (selected) 0.55f else 0.28f,
+                )
+                .animateContentSize(liquidGlassSpring<IntSize>())
+                .padding(horizontal = if (icon != null && label.isEmpty()) 12.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = if (selected) GoldBright else fg)
+            if (icon != null && label.isNotEmpty()) Spacer(Modifier.width(6.dp))
+            if (label.isNotEmpty()) Text(label, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        }
     }
 }
 
@@ -218,7 +228,7 @@ fun GlassDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     offset: androidx.compose.ui.unit.DpOffset = androidx.compose.ui.unit.DpOffset(0.dp, 8.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+    containerColor: Color = Color(0xEC121518),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     androidx.compose.material3.DropdownMenu(
@@ -226,17 +236,17 @@ fun GlassDropdownMenu(
         onDismissRequest = onDismissRequest,
         modifier = modifier.heightIn(max = 420.dp),
         offset = offset,
-        shape = Round(20.dp),
+        shape = Round(22.dp),
         containerColor = containerColor,
-        shadowElevation = 18.dp,
+        shadowElevation = 20.dp,
         tonalElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
             brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(
-                    Color.White.copy(alpha = 0.55f),
-                    Color.White.copy(alpha = 0.16f),
-                    Color.White.copy(alpha = 0.28f),
+                    Color.White.copy(alpha = 0.45f),
+                    Color.White.copy(alpha = 0.14f),
+                    Color.White.copy(alpha = 0.24f),
                 ),
             ),
         ),
