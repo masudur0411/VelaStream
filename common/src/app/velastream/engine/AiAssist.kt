@@ -82,4 +82,93 @@ object AiAssist {
             if (name.isEmpty()) null else (sec * 1000) to name
         }.distinctBy { it.first }.sortedBy { it.first }
     }
+
+    private val FILLERS = setOf(
+        "so", "well", "now", "okay", "ok", "alright", "um", "uh", "like", "basically",
+        "actually", "literally", "anyway", "anyways", "guys", "hey", "hello", "hi",
+        "yeah", "yes", "and", "but", "then", "just", "here", "there", "this", "that",
+    )
+    private val TRANSITIONS = listOf(
+        "first", "second", "third", "fourth", "fifth", "next", "moving on", "now let's",
+        "now we", "another", "finally", "in conclusion", "to summarize", "summary",
+        "step ", "part ", "number ", "tip ", "reason ", "chapter ", "bonus", "outro",
+        "sabse pehle", "agla", "finally",
+    )
+    private val BRACKETED = Regex("""\[[^\]]*]|\([^)]*\)""")
+
+    /**
+     * 100% offline smart chapter generator (no AI URL or API key required).
+     * Detects topic shifts via pause gaps, transition phrases, and vocabulary novelty.
+     */
+    fun offlineChapters(title: String, lines: List<Vtt.Line>): List<Pair<Long, String>> {
+        val clean = lines.mapNotNull { l ->
+            val t = l.text.replace(BRACKETED, " ").replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
+            if (t.length < 3) null else l.copy(text = t)
+        }
+        if (clean.size < 6) return emptyList()
+        val startMs = clean.first().startMs
+        val endMs = maxOf(clean.last().endMs, clean.last().startMs)
+        val totalMs = endMs - startMs
+        if (totalMs < 45_000L) return emptyList()
+
+        val target = (totalMs / 120_000L).toInt().coerceIn(4, 8)
+        val minGap = (totalMs / (target + 1)).coerceAtLeast(20_000L)
+
+        fun wordsAt(idx: Int): Set<String> = (idx until minOf(clean.size, idx + 4))
+            .flatMap { clean[it].text.lowercase().split(Regex("[^a-z0-9\\u0900-\\u097F]+")) }
+            .filter { it.length >= 3 && it !in FILLERS }
+            .toSet()
+
+        fun prevWordsAt(idx: Int): Set<String> = (maxOf(0, idx - 5) until idx)
+            .flatMap { clean[it].text.lowercase().split(Regex("[^a-z0-9\\u0900-\\u097F]+")) }
+            .filter { it.length >= 3 && it !in FILLERS }
+            .toSet()
+
+        data class Candidate(val idx: Int, val ms: Long, val score: Double)
+        val candidates = mutableListOf<Candidate>()
+        for (i in 1 until clean.size - 1) {
+            val ms = clean[i].startMs
+            if (ms - startMs < minGap / 2 || endMs - ms < 15_000L) continue
+            val pause = (clean[i].startMs - clean[i - 1].endMs).coerceAtLeast(0L)
+            val lower = clean[i].text.lowercase()
+            val cueBonus = if (TRANSITIONS.any { lower.startsWith(it) || " $it" in lower }) 2.5 else 0.0
+            val cur = wordsAt(i)
+            val prev = prevWordsAt(i)
+            val novelty = if (cur.isEmpty()) 0.0 else cur.count { it !in prev }.toDouble() / cur.size
+            val pauseScore = (pause / 1000.0).coerceAtMost(3.0)
+            candidates += Candidate(i, ms, pauseScore + cueBonus + novelty * 2.0)
+        }
+
+        val picked = mutableListOf<Int>()
+        for (c in candidates.sortedByDescending { it.score }) {
+            if (picked.size >= target - 1) break
+            if (picked.all { kotlin.math.abs(clean[it].startMs - c.ms) >= minGap }) {
+                picked += c.idx
+            }
+        }
+        picked.sort()
+
+        fun makeTitle(idx: Int, fallback: String): String {
+            val raw = buildString {
+                append(clean[idx].text)
+                if (clean[idx].text.split(' ').size < 4 && idx + 1 < clean.size) {
+                    append(' ').append(clean[idx + 1].text)
+                }
+            }
+            val words = raw.replace(Regex("""[.,!?;:"'—–]+"""), " ")
+                .trim().split(Regex("\\s+"))
+                .dropWhile { it.lowercase() in FILLERS }
+                .take(5)
+            val joined = words.joinToString(" ").trim()
+            if (joined.length < 3) return fallback
+            return joined.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        }
+
+        val out = mutableListOf<Pair<Long, String>>()
+        out += 0L to (title.takeIf { false } ?: makeTitle(0, "Intro"))
+        for ((n, idx) in picked.withIndex()) {
+            out += clean[idx].startMs to makeTitle(idx, "Part ${n + 2}")
+        }
+        return out.distinctBy { it.first }
+    }
 }

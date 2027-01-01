@@ -32,7 +32,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.velastream.engine.AiAssist
 import app.velastream.engine.Caption
+import app.velastream.engine.Chapter
 import app.velastream.engine.Net
 import app.velastream.engine.Vtt
 import app.velastream.engine.YouTube
@@ -102,13 +104,48 @@ fun TranscriptPanel(app: AppState, onClose: (() -> Unit)?) {
                     }
                 }
             }
+            if (got != null && got.isNotEmpty()) {
+                val vid = s?.id ?: ""
+                val hasChapters = pb.chapters.isNotEmpty()
+                IconButton(onClick = {
+                    val ch = AiAssist.offlineChapters(s?.title ?: "", got)
+                    if (ch.isEmpty()) app.toast(tr("Video is too short for chapters"))
+                    else {
+                        pb.aiChapters = vid to ch.map { (ms, name) -> Chapter(name, ms) }
+                        app.toast(tr("{n} smart chapters added").replace("{n}", "${ch.size}"))
+                    }
+                }) {
+                    Icon(Sym.Menu.outline, tr("Smart chapters"), tint = if (hasChapters) c.primary else androidx.compose.ui.graphics.Color.Unspecified)
+                }
+            }
             if (aiOn && (lines?.isNotEmpty() == true || ai)) IconButton(onClick = { ai = !ai }) {
                 Icon(if (ai) Sym.Sparkle.fill else Sym.Sparkle.outline, tr("Ask AI"), tint = if (ai) c.primary else androidx.compose.ui.graphics.Color.Unspecified)
             }
             if (onClose != null) IconButton(onClick = onClose) { Icon(Sym.Close.fill, tr("Close")) }
         }
+        // 100% offline auto-chapters when transcript loads and the video has no chapters yet
+        LaunchedEffect(s?.id, lines) {
+            val got = lines ?: return@LaunchedEffect
+            val vid = s?.id ?: return@LaunchedEffect
+            if (got.isNotEmpty() && pb.chapters.isEmpty()) {
+                val ch = AiAssist.offlineChapters(s.title, got)
+                if (ch.isNotEmpty()) pb.aiChapters = vid to ch.map { (ms, name) -> Chapter(name, ms) }
+            }
+        }
         val talk = lines
         if (ai && talk != null) { AiPanel(app, s?.id ?: "", s?.title ?: "", talk); return@Column }
+        val chaptersNow = pb.chapters
+        if (chaptersNow.isNotEmpty()) {
+            androidx.compose.foundation.lazy.LazyRow(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            ) {
+                items(chaptersNow) { ch ->
+                    Chip(false, onClick = { app.player.seekTo(ch.startMs); app.player.play() }, label = "${durationMs(ch.startMs)} · ${ch.title}")
+                }
+            }
+        }
         OutlinedTextField(
             q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).tvField(),
             singleLine = true, shape = Round(24.dp),
