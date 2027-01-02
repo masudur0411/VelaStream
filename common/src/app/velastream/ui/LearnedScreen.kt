@@ -189,7 +189,7 @@ private fun Score(label: String, score: Double, onClick: (() -> Unit)?, remove: 
     ) {
         Text(label, Modifier.weight(1f), maxLines = 1)
         Box(Modifier.width(100.dp).height(6.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth((abs(score) / 10).toFloat().coerceIn(0.02f, 1f)).height(6.dp).background(if (score >= 0) EmeraldBright else Red))
+            Box(Modifier.fillMaxWidth((abs(score) / 10).toFloat().coerceIn(0.02f, 1f)).height(6.dp).background(if (score >= 0) Blue else Red))
         }
         if (remove != null) TextButton(onClick = remove) { Text(tr("Forget")) }
     }

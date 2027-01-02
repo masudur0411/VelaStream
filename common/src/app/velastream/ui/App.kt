@@ -156,7 +156,7 @@ fun App(app: AppState) {
                     1 -> MasudColorSchemeMode.Light
                     else -> MasudColorSchemeMode.System
                 },
-                keyColor = Emerald,
+                keyColor = Blue,
                 pureBlackDark = settings.nightTheme == 1,
             )
         }
@@ -181,9 +181,8 @@ fun App(app: AppState) {
             CompositionLocalProvider(
                 LocalPlatform provides app.platform,
                 androidx.compose.ui.platform.LocalHapticFeedback provides haptic,
-                // Zero default Material blue in ripples: emerald on TV, crisp white/emerald on touch
-                LocalRippleConfiguration provides if (tv) RippleConfiguration(EmeraldBright, RippleAlpha(0.16f, 0.34f, 0.08f, 0.2f))
-                else RippleConfiguration(if (bg.luminance() < 0.5f) Color.White else Emerald, RippleAlpha(0.12f, 0.16f, 0.08f, 0.12f)),
+                LocalRippleConfiguration provides if (tv) RippleConfiguration(Blue, RippleAlpha(0.16f, 0.34f, 0.08f, 0.2f))
+                else RippleConfiguration(if (bg.luminance() < 0.5f) Color.White else Color.Black, RippleAlpha(0.10f, 0.14f, 0.06f, 0.10f)),
                 // Arabic reads right to left: the whole layout mirrors, and so do the dialogs and sheets the app
                 // opens over it, which are composed outside the layout below (the seek bar stays left to right, #283, #390)
                 androidx.compose.ui.platform.LocalLayoutDirection provides
@@ -830,8 +829,8 @@ private fun SlidingGlassPill(count: Int, index: Float, isDark: Boolean, dragging
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            if (isDark) Color.White.copy(alpha = if (dragging) 0.28f else 0.20f) else Color.Black.copy(alpha = 0.10f),
-                            if (isDark) Emerald.copy(alpha = if (dragging) 0.24f else 0.16f) else Emerald.copy(alpha = 0.14f),
+                            if (isDark) Color.White.copy(alpha = if (dragging) 0.26f else 0.18f) else Color.Black.copy(alpha = if (dragging) 0.12f else 0.08f),
+                            if (isDark) Color.White.copy(alpha = if (dragging) 0.12f else 0.08f) else Color.Black.copy(alpha = if (dragging) 0.06f else 0.04f),
                         ),
                     ),
                     topLeft = tl, size = sz, cornerRadius = r,
@@ -839,8 +838,8 @@ private fun SlidingGlassPill(count: Int, index: Float, isDark: Boolean, dragging
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = ((if (isDark) 0.45f else 0.70f) * rimBoost).coerceAtMost(0.9f)),
-                            EmeraldBright.copy(alpha = (0.26f * rimBoost).coerceAtMost(0.6f)),
+                            Color.White.copy(alpha = ((if (isDark) 0.45f else 0.85f) * rimBoost).coerceAtMost(0.95f)),
+                            (if (isDark) Color.White else Color.Black).copy(alpha = ((if (isDark) 0.18f else 0.14f) * rimBoost).coerceAtMost(0.45f)),
                         ),
                     ),
                     topLeft = tl, size = sz, cornerRadius = r,

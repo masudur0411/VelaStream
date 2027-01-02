@@ -77,7 +77,7 @@ internal fun SeekBar(app: AppState, st: PlayerState, dragging: Float?, onDrag: (
         // live at the edge (the player stays a few seconds behind it): at the right end, not wandering with the buffer
         value = dragging ?: if (live && st.durationMs - st.positionMs < 30_000) 1f else (st.positionMs.toFloat() / st.durationMs).coerceIn(0f, 1f),
         buffered = if (live && st.durationMs - st.positionMs < 30_000) 1f else (st.bufferedMs.toFloat() / st.durationMs).coerceIn(0f, 1f),
-        color = EmeraldBright, onDrag = onDrag, onDone = onDone,
+        color = Red, onDrag = onDrag, onDone = onDone,
         modifier = Modifier.fillMaxWidth(),
         marks = chapters.drop(1).map { it.startMs.toFloat() / st.durationMs },
         heat = heat?.points ?: emptyList(),
@@ -294,7 +294,7 @@ internal fun BoxScope.SponsorPill(app: AppState, lifted: Boolean) {
             else -> tr("Skip {n}").replace("{n}", name)
         }
         Text(text, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        if (done != null) Text("   " + tr("Undo"), color = EmeraldBright, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        if (done != null) Text("   " + tr("Undo"), color = Color(0xFF3EA6FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         else Icon(Sym.SkipNext.fill, null, tint = Color.White, modifier = Modifier.padding(start = 4.dp).size(18.dp))
     } } }
 }

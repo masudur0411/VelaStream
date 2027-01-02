@@ -106,12 +106,12 @@ fun RoundIcon(
                 .liquidGlassCard(
                     shape = CircleShape,
                     selected = on,
-                    accentTint = if (on) EmeraldBright.copy(alpha = 0.25f) else Color.Transparent,
-                    rimAlpha = if (on) 0.55f else 0.30f,
+                    accentTint = if (on) accentSoft else null,
+                    rimAlpha = if (on) 0.55f else 0.35f,
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, label, Modifier.size(size * 0.5f), tint = if (on) EmeraldBright else if (tint != Color.Unspecified) tint else Color.White)
+            Icon(icon, label, Modifier.size(size * 0.5f), tint = if (on) accent else if (tint != Color.Unspecified) tint else c.onSurface)
         }
     }
 }

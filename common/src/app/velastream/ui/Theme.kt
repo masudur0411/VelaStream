@@ -22,89 +22,81 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 
-// VelaStream Liquid Glass palette: near-black surfaces, crisp white text, emerald green + gold accents (zero Material blue).
+// VelaStream pure clear Liquid Glass palette: crisp neutral light/dark surfaces with zero harsh tint.
 val Red = Color(0xFFFF0033)
-val Emerald = Color(0xFF10B981)
-val EmeraldBright = Color(0xFF34D399)
-val Gold = Color(0xFFF59E0B)
-val GoldBright = Color(0xFFFBBF24)
-/** Liquid Glass primary highlight (emerald-tinted rim/focus) */
-val Teal = EmeraldBright
+val Blue = Color(0xFF0A84FF)
+/** Neutral Liquid Glass primary highlight */
+val Teal = Color(0xFFE5E5EA)
 
-/** Active tab, switch & focus accent tuned for Liquid Glass dark/light surfaces */
+/** Active tab, switch & focus accent tuned for neutral Liquid Glass light/dark surfaces */
 val accent: Color
     @Composable @ReadOnlyComposable get() = when {
+        LocalLook.current == 3 -> if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
         LocalLook.current == 4 -> YouTubeRed
-        MaterialTheme.colorScheme.background.luminance() < 0.5f -> EmeraldBright
-        else -> Emerald
+        MaterialTheme.colorScheme.background.luminance() < 0.5f -> Color(0xFFF2F2F7)
+        else -> Color(0xFF1C1C1E)
     }
 
-/** Readable emerald-gold link color inside descriptions, comments and posts */
+/** Readable blue strictly for links inside descriptions, comments and posts */
 val linkBlue: Color
-    @Composable @ReadOnlyComposable get() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) EmeraldBright else Emerald
+    @Composable @ReadOnlyComposable get() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF64D2FF) else Blue
 
-/** Translucent emerald-gold glass pill tint behind active tab and selected section */
+/** Neutral translucent glass pill tint behind active tab and selected section */
 val accentSoft: Color
     @Composable @ReadOnlyComposable get() = when {
         LocalLook.current == 4 -> YouTubeRed.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.2f else 0.12f)
-        MaterialTheme.colorScheme.background.luminance() < 0.5f -> Emerald.copy(alpha = 0.22f)
-        else -> Emerald.copy(alpha = 0.12f)
+        MaterialTheme.colorScheme.background.luminance() < 0.5f -> Color.White.copy(alpha = 0.14f)
+        else -> Color.Black.copy(alpha = 0.07f)
     }
 
 /** Settings → Design: 0 classic, 3 VelaStream 1.5, 4 YouTube (1 and 2 were the big cards and glass looks, now shown as 3) */
 val LocalLook = androidx.compose.runtime.compositionLocalOf { 0 }
 
 private val auroraDark by lazy { dark.copy(
-    background = Color(0xFF0A0B0D), surface = Color(0xFF0A0B0D), surfaceContainerLowest = Color(0xFF050507),
-    surfaceContainerLow = Color(0xFF111317), surfaceContainer = Color(0xFF17191E), surfaceContainerHigh = Color(0xFF20232A),
-    surfaceContainerHighest = Color(0xFF2B2F38), surfaceVariant = Color(0xFF1E2026), onSurfaceVariant = Color(0xFFA7ABB4),
-    outline = Color(0xFF2C3038), outlineVariant = Color(0xFF23262D),
-    primary = EmeraldBright, onPrimary = Color(0xFF04140D),
-    secondary = GoldBright, onSecondary = Color(0xFF1A1100),
-    secondaryContainer = Emerald.copy(alpha = 0.22f), onSecondaryContainer = Color(0xFFF5F7FA),
+    background = Color(0xFF0F0F0F), surface = Color(0xFF0F0F0F), surfaceContainerLowest = Color(0xFF0F0F0F),
+    surfaceContainerLow = Color(0xFF161616), surfaceContainer = Color(0xFF1E1E1E), surfaceContainerHigh = Color(0xFF272727),
+    surfaceContainerHighest = Color(0xFF3A3A3A), surfaceVariant = Color(0xFF272727), onSurfaceVariant = Color(0xFFAAAAAA),
+    outline = Color(0xFF303030), outlineVariant = Color(0xFF303030), secondaryContainer = Color(0x333EA6FF),
+    secondary = Color(0xFF3EA6FF),
 ) }
 private val auroraLight by lazy { light.copy(
     background = Color.White, surface = Color.White, surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF8FAF9), surfaceContainer = Color(0xFFF1F4F2), surfaceContainerHigh = Color.White,
-    surfaceContainerHighest = Color(0xFFE3E7E5), surfaceVariant = Color(0xFFF1F4F2), onSurfaceVariant = Color(0xFF5A6065),
-    outline = Color(0xFFE2E6E4), outlineVariant = Color(0xFFE2E6E4),
-    primary = Emerald, onPrimary = Color.White,
-    secondary = Gold, onSecondary = Color.Black,
-    secondaryContainer = Emerald.copy(alpha = 0.14f), onSecondaryContainer = Color(0xFF062E20),
+    surfaceContainerLow = Color(0xFFF9F9F9), surfaceContainer = Color(0xFFF2F2F2), surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color(0xFFE5E5E5), surfaceVariant = Color(0xFFF2F2F2), onSurfaceVariant = Color(0xFF606060),
+    outline = Color(0xFFE5E5E5), outlineVariant = Color(0xFFE5E5E5), secondaryContainer = Color(0x29065FD4),
+    secondary = Color(0xFF065FD4),
 ) }
 
 /** the YouTube look's red: the colour of YouTube's logo, its progress bar and Subscribe */
 private val YouTubeRed = Color(0xFFFF0033)
 
-// the YouTube look: YouTube's own greys (as VelaStream 1.5), with its red where that one has emerald
-private val youtubeDark by lazy { auroraDark.copy(primary = YouTubeRed, secondary = YouTubeRed, secondaryContainer = YouTubeRed.copy(alpha = 0.2f)) }
-private val youtubeLight by lazy { auroraLight.copy(primary = YouTubeRed, secondary = YouTubeRed, secondaryContainer = YouTubeRed.copy(alpha = 0.12f)) }
+// the YouTube look: YouTube's own greys (as VelaStream 1.5), with its red where that one has blue
+private val youtubeDark by lazy { auroraDark.copy(secondary = YouTubeRed, secondaryContainer = YouTubeRed.copy(alpha = 0.2f)) }
+private val youtubeLight by lazy { auroraLight.copy(secondary = YouTubeRed, secondaryContainer = YouTubeRed.copy(alpha = 0.12f)) }
 
 private val light = lightColorScheme(
-    primary = Emerald, onPrimary = Color.White,
-    primaryContainer = Emerald.copy(alpha = 0.15f), onPrimaryContainer = Color(0xFF052E1E),
-    secondary = Gold, onSecondary = Color.Black,
-    secondaryContainer = Emerald.copy(alpha = 0.14f), onSecondaryContainer = Color(0xFF052E1E),
-    background = Color.White, onBackground = Color(0xFF0F1115),
-    surface = Color.White, onSurface = Color(0xFF0F1115),
-    surfaceVariant = Color(0xFFEEF1F0), onSurfaceVariant = Color(0xFF5A6065),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F9F8),
-    surfaceContainer = Color(0xFFF1F4F2), surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE1E5E3),
-    outline = Color(0xFFE2E6E4), outlineVariant = Color(0xFFE2E6E4), error = Color(0xFFCC0000),
+    primary = Color(0xFF0F0F0F), onPrimary = Color.White,
+    secondary = Blue, onSecondary = Color.White,
+    secondaryContainer = Color(0x240A84FF), onSecondaryContainer = Color(0xFF0F0F0F),
+    background = Color.White, onBackground = Color(0xFF0F0F0F),
+    surface = Color.White, onSurface = Color(0xFF0F0F0F),
+    surfaceVariant = Color(0xFFEEF0F2), onSurfaceVariant = Color(0xFF5F6368),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F8F9),
+    surfaceContainer = Color(0xFFF2F3F5), surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE1E4E8),
+    outline = Color(0xFFE6E8EB), outlineVariant = Color(0xFFE6E8EB), error = Color(0xFFCC0000),
 )
 
 private val dark = darkColorScheme(
-    primary = EmeraldBright, onPrimary = Color(0xFF04140D),
-    primaryContainer = Emerald.copy(alpha = 0.24f), onPrimaryContainer = Color(0xFFF5F7FA),
-    secondary = GoldBright, onSecondary = Color(0xFF1A1100),
-    secondaryContainer = Emerald.copy(alpha = 0.20f), onSecondaryContainer = Color(0xFFF5F7FA),
-    background = Color(0xFF090A0D), onBackground = Color(0xFFF5F5F7),
-    surface = Color(0xFF090A0D), onSurface = Color(0xFFF5F5F7),
-    surfaceVariant = Color(0xFF1B1D22), onSurfaceVariant = Color(0xFFA0A4AE),
-    surfaceContainerLowest = Color(0xFF050507), surfaceContainerLow = Color(0xFF111317),
-    surfaceContainer = Color(0xFF17191E), surfaceContainerHigh = Color(0xFF21242B), surfaceContainerHighest = Color(0xFF2B2F38),
-    outline = Color(0xFF2D313A), outlineVariant = Color(0xFF22252C), error = Color(0xFFFF453A),
-    inverseSurface = Color(0xFF181B20), inverseOnSurface = Color(0xFFF5F5F7), inversePrimary = EmeraldBright,
+    primary = Color(0xFFF5F5F7), onPrimary = Color(0xFF0A0A0C),
+    secondary = Color(0xFFE5E5EA), onSecondary = Color(0xFF0A0A0C),
+    secondaryContainer = Color(0x24FFFFFF), onSecondaryContainer = Color(0xFFF5F5F7),
+    background = Color(0xFF0B0B0E), onBackground = Color(0xFFF5F5F7),
+    surface = Color(0xFF0B0B0E), onSurface = Color(0xFFF5F5F7),
+    surfaceVariant = Color(0xFF1C1C20), onSurfaceVariant = Color(0xFF98989F),
+    surfaceContainerLowest = Color(0xFF060608), surfaceContainerLow = Color(0xFF121215),
+    surfaceContainer = Color(0xFF18181C), surfaceContainerHigh = Color(0xFF222227), surfaceContainerHighest = Color(0xFF2C2C32),
+    outline = Color(0xFF2C2C32), outlineVariant = Color(0xFF232328), error = Color(0xFFFF453A),
+    inverseSurface = Color(0xFF181B20), inverseOnSurface = Color(0xFFF5F5F7), inversePrimary = Blue,
 )
 
 /** a design's dark side with pure black behind everything: the pixels of an AMOLED screen switch off, the design's colours stay */

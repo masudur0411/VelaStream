@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun Group(t: String) {
-    if (LocalPlatform.current.tv) Text(t, style = MaterialTheme.typography.titleSmall, color = EmeraldBright, modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp))
+    if (LocalPlatform.current.tv) Text(t, style = MaterialTheme.typography.titleSmall, color = Blue, modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp))
     else SectionLabel(t)
 }
 

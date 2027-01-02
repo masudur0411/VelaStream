@@ -231,22 +231,22 @@ internal fun MiniPlayer(app: AppState) {
             if (song != null) {
                 val liked = rememberSongLiked(app, song.id)
                 IconButton(onClick = { toggleSongLike(app, song) }) {
-                    Icon(if (liked) Sym.Favorite.fill else Sym.Favorite.outline, tr("Like"), tint = if (liked) GoldBright else Color.White)
+                    Icon(if (liked) Sym.Favorite.fill else Sym.Favorite.outline, tr("Like"), tint = if (liked) Red else Color.White)
                 }
             }
             Box(Modifier.padding(horizontal = 2.dp).size(42.dp).clip(CircleShape)
-                .background(if (song != null) Color.White.copy(alpha = 0.22f) else Emerald.copy(alpha = 0.24f))
+                .background(if (song != null) Color.White.copy(alpha = 0.22f) else accentSoft)
                 .tvClickable(CircleShape) { if (st.playing) app.player.pause() else app.player.play() }, contentAlignment = Alignment.Center) {
                 if (song != null && app.playback.loading && !st.playing) MasudProgressRing(progress = null, size = 20.dp, color = Color.White, strokeWidth = 2.dp)
                 else Icon(if (st.playing) Sym.Pause.fill else Sym.PlayArrow.fill, tr(if (st.playing) "Pause" else "Play"),
-                    tint = if (song != null) Color.White else EmeraldBright)
+                    tint = if (song != null) Color.White else MaterialTheme.colorScheme.onSurface)
             }
             if (song == null && app.playback.next != null) IconButton(onClick = { app.playback.nextVideo() }) { Icon(Sym.SkipNext.fill, tr("Next")) }
             if (song == null) IconButton(onClick = { app.playback.close() }) { Icon(Sym.Close.fill, tr("Close")) }
         }
         if (st.durationMs > 0) {
-            if (song != null) PlayedLine(app, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 3.dp).fillMaxWidth().height(2.dp).clip(Round(1.dp)).background(Color.White.copy(alpha = 0.25f)), GoldBright)
-            else PlayedLine(app, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp).fillMaxWidth().height(3.dp).clip(Round(2.dp)).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)), EmeraldBright, 2.dp)
+            if (song != null) PlayedLine(app, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 3.dp).fillMaxWidth().height(2.dp).clip(Round(1.dp)).background(Color.White.copy(alpha = 0.25f)), Color.White)
+            else PlayedLine(app, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp).fillMaxWidth().height(3.dp).clip(Round(2.dp)).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)), Red, 2.dp)
         }
       }
       }

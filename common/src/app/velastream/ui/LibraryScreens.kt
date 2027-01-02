@@ -185,8 +185,8 @@ fun SubsScreen(app: AppState) {
                                 val ring = when {
                                     picked -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary)
                                     cid in fresh -> androidx.compose.ui.graphics.Brush.sweepGradient(listOf(
-                                        EmeraldBright, GoldBright,
-                                        Emerald, EmeraldBright))
+                                        androidx.compose.ui.graphics.Color(0xFF3EA6FF), androidx.compose.ui.graphics.Color(0xFFB57BFF),
+                                        androidx.compose.ui.graphics.Color(0xFFFF5C8A), androidx.compose.ui.graphics.Color(0xFF3EA6FF)))
                                     else -> null
                                 }
                                 // the new-upload ring turns slowly, as a story ring; picked, the picture gives a little bounce

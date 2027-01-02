@@ -1,5 +1,6 @@
 package app.velastream.ui
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
@@ -45,12 +46,13 @@ fun Sheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     title: String? = null,
     count: String? = null,
-    containerColor: Color = Color(0xEB121518),
+    containerColor: Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xEB121518) else Color(0xF5F7F9FC),
     shape: Shape = Round(topStart = 28.dp, topEnd = 28.dp),
     /** keep clear of the video at the top: the sheet stops under it and the video is not dimmed */
     belowVideo: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val win = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val dens = androidx.compose.ui.platform.LocalDensity.current
     val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(dens)
@@ -63,13 +65,14 @@ fun Sheet(
         sheetState = sheetState,
         containerColor = containerColor,
         shape = shape,
-        scrimColor = if (cap != null) Color.Transparent else Color.Black.copy(alpha = 0.62f),
+        scrimColor = if (cap != null) Color.Transparent else Color.Black.copy(alpha = if (isDark) 0.62f else 0.36f),
         dragHandle = {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
                 // the grip: narrow as the sheet starts up, its full width once it has settled
                 Box(Modifier.graphicsLayer { scaleX = 0.5f + 0.5f * open.value }
                     .size(width = 42.dp, height = 5.dp)
-                    .liquidGlassCard(CircleShape, rimAlpha = 0.45f))
+                    .clip(CircleShape)
+                    .background(if (isDark) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.22f)))
             }
         },
     ) {

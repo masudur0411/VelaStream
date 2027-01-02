@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
@@ -182,10 +183,14 @@ fun Modifier.tvClickable(shape: Shape = Round(12.dp), onLongClick: (() -> Unit)?
 @Composable
 fun Chip(selected: Boolean, onClick: () -> Unit, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     val c = MaterialTheme.colorScheme
+    val isDark = c.background.luminance() < 0.5f
     // YouTube's chips: rounded rectangles (a TV keeps the pills, easier to see from the sofa)
     val tvChip = LocalPlatform.current.tv
     val shape = CircleShape
-    val fg by animateColorAsState(if (selected) Color.White else c.onSurface.copy(alpha = 0.88f), tween(Motion.SHORT))
+    val fg by animateColorAsState(
+        if (selected) (if (isDark) Color.White else Color.White) else c.onSurface.copy(alpha = 0.88f),
+        tween(Motion.SHORT),
+    )
     val pop = remember { Animatable(1f) }
     var was by remember { mutableStateOf(selected) }
     LaunchedEffect(selected) {
@@ -205,14 +210,14 @@ fun Chip(selected: Boolean, onClick: () -> Unit, label: String, icon: androidx.c
                 .liquidGlassCard(
                     shape = shape,
                     selected = selected,
-                    accentTint = if (selected) EmeraldBright.copy(alpha = 0.28f) else GoldBright.copy(alpha = 0.08f),
-                    rimAlpha = if (selected) 0.55f else 0.28f,
+                    accentTint = if (selected) (if (isDark) Color.White.copy(alpha = 0.24f) else Color(0xFF1C1C1E)) else null,
+                    rimAlpha = if (selected) 0.55f else 0.70f,
                 )
                 .animateContentSize(liquidGlassSpring<IntSize>())
                 .padding(horizontal = if (icon != null && label.isEmpty()) 12.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = if (selected) GoldBright else fg)
+            if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = fg)
             if (icon != null && label.isNotEmpty()) Spacer(Modifier.width(6.dp))
             if (label.isNotEmpty()) Text(label, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
         }
@@ -228,9 +233,10 @@ fun GlassDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     offset: androidx.compose.ui.unit.DpOffset = androidx.compose.ui.unit.DpOffset(0.dp, 8.dp),
-    containerColor: Color = Color(0xEC121518),
+    containerColor: Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xEC121518) else Color(0xF5F7F9FC),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     androidx.compose.material3.DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -243,10 +249,14 @@ fun GlassDropdownMenu(
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
             brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(
+                if (isDark) listOf(
                     Color.White.copy(alpha = 0.45f),
                     Color.White.copy(alpha = 0.14f),
                     Color.White.copy(alpha = 0.24f),
+                ) else listOf(
+                    Color.White.copy(alpha = 0.90f),
+                    Color.Black.copy(alpha = 0.10f),
+                    Color.Black.copy(alpha = 0.14f),
                 ),
             ),
         ),

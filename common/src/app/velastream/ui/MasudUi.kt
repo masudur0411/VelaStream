@@ -108,20 +108,20 @@ fun LiquidGlassSurface(
         label = "glassRim",
     )
 
-    val topRim = (if (isDark) 0.42f else 0.72f) * rimAlpha * rimBoost
-    val midRim = (if (isDark) 0.12f else 0.25f) * rimAlpha
-    val botRim = (if (isDark) 0.22f else 0.40f) * rimAlpha
+    val topRim = (if (isDark) 0.42f else 0.85f) * rimAlpha * rimBoost
+    val midRim = (if (isDark) 0.12f else 0.20f) * rimAlpha
+    val botRim = (if (isDark) 0.22f else 0.18f) * rimAlpha
     val rimBrush = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = topRim.coerceIn(0f, 0.95f)),
-            Color.White.copy(alpha = midRim.coerceIn(0f, 0.6f)),
-            Color.White.copy(alpha = botRim.coerceIn(0f, 0.75f)),
+            (if (isDark) Color.White else Color.Black).copy(alpha = midRim.coerceIn(0f, 0.5f)),
+            (if (isDark) Color.White else Color.Black).copy(alpha = botRim.coerceIn(0f, 0.5f)),
         ),
     )
 
-    val resolvedTint = tint ?: if (isDark) Color(0x52000000) else Color(0x5CFFFFFF)
+    val resolvedTint = tint ?: if (isDark) Color(0x52000000) else Color(0x78FFFFFF)
     val fallbackBg = tint?.copy(alpha = (tint.alpha + 0.55f).coerceAtMost(0.92f))
-        ?: if (isDark) Color(0xE014161B) else Color(0xEBFAFBF9)
+        ?: if (isDark) Color(0xE014161B) else Color(0xEDF4F6F9)
 
     val shellMod = modifier
         .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
@@ -129,8 +129,8 @@ fun LiquidGlassSurface(
             if (shadowElevation > 0.dp) it.shadow(
                 elevation = shadowElevation,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.12f),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.42f else 0.18f),
+                ambientColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.10f),
+                spotColor = Color.Black.copy(alpha = if (isDark) 0.42f else 0.16f),
             ) else it
         }
 
@@ -152,7 +152,7 @@ fun LiquidGlassSurface(
                     // Subtle inner top specular glow
                     drawRect(
                         Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = if (isDark) 0.08f else 0.24f),
+                            0f to Color.White.copy(alpha = if (isDark) 0.08f else 0.35f),
                             0.35f to Color.Transparent,
                         ),
                     )
@@ -165,7 +165,7 @@ fun LiquidGlassSurface(
             content = content,
         )
     } else {
-        // Lightweight / fallback glass: semi-opaque dark surface + inner lensing gradient + 1dp specular rim
+        // Lightweight / fallback glass: semi-opaque surface + inner lensing gradient + 1dp specular rim
         Box(
             modifier = shellMod
                 .clip(shape)
@@ -173,7 +173,7 @@ fun LiquidGlassSurface(
                 .drawBehind {
                     drawRect(
                         Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = if (isDark) 0.09f else 0.28f),
+                            0f to Color.White.copy(alpha = if (isDark) 0.09f else 0.38f),
                             0.45f to Color.Transparent,
                             1f to Color.Black.copy(alpha = if (isDark) 0.12f else 0.04f),
                         ),
@@ -188,8 +188,7 @@ fun LiquidGlassSurface(
 
 /**
  * Lightweight static Liquid Glass modifier for scrolling list items (Video cards, Library rows, Playlist cards, Chips).
- * Uses zero live backdrop blur so scrolling stays 60fps on 6 GB Pad-class hardware while keeping the full
- * iOS-style specular rim, inner top glow, dark readability tint, and optional emerald/gold accent.
+ * Adapts automatically to Light and Dark themes with crisp borders and high-contrast surfaces.
  */
 fun Modifier.liquidGlassCard(
     shape: Shape,
@@ -199,29 +198,29 @@ fun Modifier.liquidGlassCard(
 ): Modifier = composed {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val base = when {
-        selected && accentTint != null -> accentTint.copy(alpha = if (isDark) 0.24f else 0.16f)
-        selected -> Emerald.copy(alpha = if (isDark) 0.22f else 0.14f)
+        selected && accentTint != null -> accentTint
+        selected -> if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.09f)
         isDark -> Color(0xD414161B)
-        else -> Color(0xE8F6F8F7)
+        else -> Color(0xEEF3F5F8)
     }
-    val topRimColor = if (selected) (accentTint ?: EmeraldBright).copy(alpha = 0.65f * rimAlpha)
-        else Color.White.copy(alpha = (if (isDark) 0.26f else 0.65f) * rimAlpha)
-    val botRimColor = if (selected) GoldBright.copy(alpha = 0.28f * rimAlpha)
-        else Color.White.copy(alpha = (if (isDark) 0.09f else 0.25f) * rimAlpha)
+    val topRimColor = if (selected) (accentTint ?: if (isDark) Color.White else Color.Black).copy(alpha = (if (isDark) 0.55f else 0.28f) * rimAlpha)
+        else (if (isDark) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.11f)).copy(alpha = (if (isDark) 0.24f else 0.11f) * rimAlpha)
+    val botRimColor = if (selected) (if (isDark) Color.White else Color.Black).copy(alpha = (if (isDark) 0.25f else 0.12f) * rimAlpha)
+        else (if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)).copy(alpha = 0.08f * rimAlpha)
     this
         .clip(shape)
         .background(base, shape)
         .drawBehind {
             drawRect(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (isDark) 0.07f else 0.22f),
+                    0f to Color.White.copy(alpha = if (isDark) 0.07f else 0.45f),
                     0.5f to Color.Transparent,
                 ),
             )
         }
         .border(
             width = 0.9.dp,
-            brush = Brush.verticalGradient(listOf(topRimColor, Color.White.copy(alpha = 0.05f * rimAlpha), botRimColor)),
+            brush = Brush.verticalGradient(listOf(topRimColor, Color.Transparent, botRimColor)),
             shape = shape,
         )
 }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -120,13 +121,16 @@ fun ToastHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
                     }
                     .shadow(16.dp, Round(22.dp))
             ) {
+                val isDark = c.background.luminance() < 0.5f
+                val toastFg = if (isDark) Color.White else Color(0xFF0F1115)
+                val toastAccent = if (isDark) Color(0xFF64D2FF) else Blue
                 LiquidGlassSurface(
                     cornerRadius = 22.dp,
                     blurRadius = 20.dp,
                     refractionStrength = 0.7f,
                     shadowElevation = 0.dp,
-                    tint = Color(0xCC111417),
-                    rimAlpha = 0.45f,
+                    tint = if (isDark) Color(0xCC111417) else Color(0xE8F4F6F9),
+                    rimAlpha = 0.55f,
                 ) {
                     Row(
                         Modifier.heightIn(min = 52.dp)
@@ -134,22 +138,22 @@ fun ToastHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(Modifier.size(30.dp).clip(CircleShape).background(EmeraldBright.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-                            Icon(toastIcon(msg, action), null, Modifier.size(18.dp), tint = EmeraldBright)
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(toastAccent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                            Icon(toastIcon(msg, action), null, Modifier.size(18.dp), tint = toastAccent)
                         }
-                        Text(msg, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, maxLines = 3,
+                        Text(msg, color = toastFg, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, maxLines = 3,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         if (action != null) Box(contentAlignment = Alignment.Center,
                             modifier = Modifier.clip(Round(14.dp)).tvClickable(Round(14.dp)) { d.performAction() }
                                 .padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                val ring = EmeraldBright
+                                val ring = toastAccent
                                 if (d.visuals.duration == SnackbarDuration.Long) Box(Modifier.size(16.dp).drawBehind {
                                     drawCircle(ring.copy(alpha = 0.25f), style = Stroke(2.dp.toPx()))
                                     drawArc(ring, -90f, 360f * left.value, false, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
                                         topLeft = Offset.Zero, size = size)
                                 })
-                                Text(action, color = EmeraldBright, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                                Text(action, color = toastAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                                     modifier = Modifier.padding(start = 8.dp))
                             }
                         }

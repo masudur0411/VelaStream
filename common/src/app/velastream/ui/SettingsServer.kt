@@ -224,7 +224,7 @@ internal fun ServerDialog(app: AppState, close: () -> Unit) {
 internal fun BrowserWait(app: AppState, url: String, code: String) {
     Text(tr("Sign in on the page that opened and press Allow. On a TV, open this on your phone:"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
     androidx.compose.foundation.text.selection.SelectionContainer {
-        Text(url, style = MaterialTheme.typography.bodySmall, color = EmeraldBright, modifier = Modifier.padding(top = 4.dp))
+        Text(url, style = MaterialTheme.typography.bodySmall, color = Blue, modifier = Modifier.padding(top = 4.dp))
     }
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp)) {

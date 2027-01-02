@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.blur
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -841,26 +842,29 @@ private fun SeekRow(app: AppState) {
 @Composable
 private fun BigPlay(app: AppState, size: androidx.compose.ui.unit.Dp) {
     val st by app.player.state.calmState()
+    val c = MaterialTheme.colorScheme
+    val isDark = c.background.luminance() < 0.5f
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val down by press.collectIsPressedAsState()
     val dip by animateFloatAsState(if (down) 0.94f else 1f, if (down) tween(90) else liquidGlassSpring())
+    val iconTint = if (isDark) Color.White else Color.White
     Box(
         Modifier.size(size)
             .graphicsLayer { scaleX = dip; scaleY = dip }
             .liquidGlassCard(
                 shape = CircleShape,
                 selected = true,
-                accentTint = EmeraldBright.copy(alpha = 0.28f),
+                accentTint = if (isDark) Color.White.copy(alpha = 0.22f) else c.onBackground,
                 rimAlpha = if (down) 0.80f else 0.58f,
             )
-            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(color = Color.White)) {
+            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(color = iconTint)) {
                 if (st.playing) app.player.pause() else app.player.play()
             },
         contentAlignment = Alignment.Center,
     ) {
         // also while the song is still being asked for (before the player has it, #491)
-        if ((st.buffering || app.playback.loading) && !st.playing) MasudProgressRing(progress = null, size = size * 0.4f, color = Color.White, strokeWidth = 3.dp)
-        else Icon(if (st.playing) Sym.Pause.fill else Sym.PlayArrow.fill, tr(if (st.playing) "Pause" else "Play"), Modifier.size(size * 0.52f), tint = Color.White)
+        if ((st.buffering || app.playback.loading) && !st.playing) MasudProgressRing(progress = null, size = size * 0.4f, color = iconTint, strokeWidth = 3.dp)
+        else Icon(if (st.playing) Sym.Pause.fill else Sym.PlayArrow.fill, tr(if (st.playing) "Pause" else "Play"), Modifier.size(size * 0.52f), tint = iconTint)
     }
 }
 
